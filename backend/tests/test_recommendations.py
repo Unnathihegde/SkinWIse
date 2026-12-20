@@ -345,3 +345,51 @@ def test_recommendations_handle_empty_price_product(app, client):
     assert item["price_display"] == "Price not shown on the official site"
     assert item["source_url"].startswith("https://")
     assert "Price is not shown on the official site." in item["reason"]
+
+
+def test_recommendations_filter_by_exclude_brand_and_category(app, client):
+    register(client, "filters@example.com", "filter-long-password")
+    _add_product(
+        app,
+        brand="Plum",
+        name="Niacinamide Face Wash",
+        category="cleanser",
+        price=189.0,
+        ingredients=["Aqua", "Niacinamide", "Fragrance"],
+        concern_tags=["brightening"],
+    )
+    _add_product(
+        app,
+        brand="Deconstruct",
+        name="Oil Control Face Wash",
+        category="cleanser",
+        price=299.0,
+        ingredients=["Aqua", "Salicylic Acid", "Glycerin"],
+        concern_tags=["fragrance-free", "oil control"],
+    )
+    _add_product(
+        app,
+        brand="Deconstruct",
+        name="Oil-Free Moisturizer",
+        category="moisturizer",
+        price=349.0,
+        ingredients=["Aqua", "Panthenol", "Methylparaben"],
+        concern_tags=["oil control"],
+    )
+
+    # Exclude fragrance -> Plum cleanser dropped, Deconstruct items remain
+    no_fragrance = client.get("/api/v1/recommendations?exclude=fragrance").json()
+    names = [item["name"] for item in no_fragrance["items"]]
+    assert "Niacinamide Face Wash" not in names
+    assert "Oil Control Face Wash" in names
+
+    # Exclude parabens -> Oil-Free Moisturizer (Methylparaben) dropped
+    no_parabens = client.get("/api/v1/recommendations?exclude=fragrance&exclude=parabens").json()
+    assert [item["name"] for item in no_parabens["items"]] == ["Oil Control Face Wash"]
+
+    # Brand + category filters
+    plum_only = client.get("/api/v1/recommendations?brand=plum").json()
+    assert [item["brand"] for item in plum_only["items"]] == ["Plum"]
+
+    moist_only = client.get("/api/v1/recommendations?category=moisturiser").json()
+    assert [item["name"] for item in moist_only["items"]] == ["Oil-Free Moisturizer"]

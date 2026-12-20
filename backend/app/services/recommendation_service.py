@@ -169,12 +169,27 @@ def _normalize_concern(value: str) -> str:
     return CONCERN_ALIASES.get(normalized, normalized)
 
 
+EXCLUSION_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "fragrance": ("fragrance", "parfum", "perfume"),
+    "sulphates": ("sulphate", "sulfate", "sodium laureth", "sodium lauryl"),
+    "sulphate": ("sulphate", "sulfate", "sodium laureth", "sodium lauryl"),
+    "sulfates": ("sulphate", "sulfate", "sodium laureth", "sodium lauryl"),
+    "sulfate": ("sulphate", "sulfate", "sodium laureth", "sodium lauryl"),
+    "parabens": ("paraben", "methylparaben", "propylparaben", "butylparaben", "ethylparaben"),
+    "paraben": ("paraben", "methylparaben", "propylparaben", "butylparaben", "ethylparaben"),
+}
+
+
 def _ingredient_matches_exclusion(
     ingredients: set[str], exclusions: set[str]
 ) -> bool:
+    expanded: set[str] = set()
     for exclusion in exclusions:
         if not exclusion:
             continue
+        expanded.add(exclusion)
+        expanded.update(EXCLUSION_SYNONYMS.get(exclusion, ()))
+    for exclusion in expanded:
         for ingredient in ingredients:
             if exclusion == ingredient or exclusion in ingredient or ingredient in exclusion:
                 return True
@@ -304,6 +319,9 @@ def generate_recommendations(
     profile: SkinProfile | None,
     *,
     ticked_concerns: list[str] | None = None,
+    excluded_ingredients: list[str] | None = None,
+    brand_filter: str | None = None,
+    category_filter: str | None = None,
 ) -> RecommendationResponse:
     products = list(
         db.scalars(
@@ -331,10 +349,32 @@ def generate_recommendations(
         if item and item.strip()
     ]
     detector_concerns = _latest_detector_concerns(db, user)
+    query_exclusions = {
+        normalize_ingredient(item)
+        for item in (excluded_ingredients or [])
+        if item and item.strip()
+    }
+    normalized_brand_filter = (
+        " ".join(brand_filter.strip().split()).lower()
+        if brand_filter and brand_filter.strip()
+        else None
+    )
+    normalized_category_filter = (
+        _normalize_category(category_filter)
+        if category_filter and category_filter.strip()
+        else None
+    )
 
     if (
         not products
-        or (profile is None and not ticked and not detector_concerns)
+        or (
+            profile is None
+            and not ticked
+            and not detector_concerns
+            and not query_exclusions
+            and normalized_brand_filter is None
+            and normalized_category_filter is None
+        )
     ):
         return RecommendationResponse(
             recommendations=[],
@@ -365,7 +405,7 @@ def generate_recommendations(
         {normalize_ingredient(item) for item in profile.ingredient_exclusions if item.strip()}
         if profile is not None
         else set()
-    )
+    ) | query_exclusions
     preferred_categories = (
         {_normalize_category(item) for item in profile.preferred_categories if item.strip()}
         if profile is not None
@@ -391,9 +431,13 @@ def generate_recommendations(
         ingredients.discard("")
         if exclusions and _ingredient_matches_exclusion(ingredients, exclusions):
             continue
+        if normalized_brand_filter and " ".join(product.brand.strip().split()).lower() != normalized_brand_filter:
+            continue
         if budget_max is not None and product.price is not None and Decimal(product.price) > budget_max:
             continue
         category = _normalize_category(product.category)
+        if normalized_category_filter and category != normalized_category_filter:
+            continue
         if preferred_categories and category not in preferred_categories:
             continue
 

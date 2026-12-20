@@ -25,6 +25,17 @@ def get_recommendations(
     user: ReadUser,
     db: DbSession,
     concerns: Annotated[list[str] | None, Query()] = None,
+    exclude: Annotated[list[str] | None, Query()] = None,
+    brand: Annotated[str | None, Query(max_length=160)] = None,
+    category: Annotated[str | None, Query(max_length=64)] = None,
 ) -> RecommendationResponse:
     profile = db.scalar(select(SkinProfile).where(SkinProfile.user_id == user.id))
-    return generate_recommendations(db, user, profile, ticked_concerns=concerns)
+    return generate_recommendations(
+        db,
+        user,
+        profile,
+        ticked_concerns=concerns,
+        excluded_ingredients=exclude,
+        brand_filter=brand,
+        category_filter=category,
+    )

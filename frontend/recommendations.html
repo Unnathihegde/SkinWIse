@@ -52,6 +52,38 @@
           </div>
         </fieldset>
 
+        <fieldset class="profile-banner" id="recommendations-filters">
+          <legend class="profile-fact-label">Filter catalogue</legend>
+          <div class="profile-banner-grid">
+            <div class="profile-fact">
+              <span class="profile-fact-label">Exclude ingredients</span>
+              <div class="chip-group" id="recommendations-exclude" role="group" aria-label="Exclude ingredients">
+                <label class="chip"><input type="checkbox" name="exclude" value="fragrance"> Fragrance</label>
+                <label class="chip"><input type="checkbox" name="exclude" value="alcohol"> Alcohol</label>
+                <label class="chip"><input type="checkbox" name="exclude" value="sulphates"> Sulphates</label>
+                <label class="chip"><input type="checkbox" name="exclude" value="parabens"> Parabens</label>
+              </div>
+            </div>
+            <div class="profile-fact">
+              <label class="profile-fact-label" for="recommendations-brand">Brand</label>
+              <select id="recommendations-brand" name="brand">
+                <option value="">All brands</option>
+              </select>
+            </div>
+            <div class="profile-fact">
+              <label class="profile-fact-label" for="recommendations-category">Category</label>
+              <select id="recommendations-category" name="category">
+                <option value="">All categories</option>
+                <option value="cleanser">Cleanser</option>
+                <option value="serum">Serum</option>
+                <option value="moisturizer">Moisturizer</option>
+                <option value="sunscreen">Sunscreen</option>
+                <option value="eye_cream">Eye cream</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
         <div id="recommendations-notices" class="form-alert" aria-live="polite"></div>
         <div id="recommendations-alert" class="form-alert" aria-live="polite"></div>
         <div id="recommendations-list" class="recommendations-list" aria-live="polite"></div>

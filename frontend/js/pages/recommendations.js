@@ -51,6 +51,9 @@ router.start(async () => {
   const alertBox = document.getElementById("recommendations-alert");
   const noticesBox = document.getElementById("recommendations-notices");
   const concernsGroup = document.getElementById("recommendations-concerns");
+  const excludeGroup = document.getElementById("recommendations-exclude");
+  const brandSelect = document.getElementById("recommendations-brand");
+  const categorySelect = document.getElementById("recommendations-category");
   const profileBanner = document.getElementById("recommendations-profile");
   const refreshButton = document.getElementById("recommendations-refresh");
 
@@ -59,6 +62,29 @@ router.start(async () => {
     return Array.from(concernsGroup.querySelectorAll('input[name="concern"]:checked'))
       .map((input) => input.value)
       .filter(Boolean);
+  }
+
+  function selectedExclusions() {
+    if (!excludeGroup) return [];
+    return Array.from(excludeGroup.querySelectorAll('input[name="exclude"]:checked'))
+      .map((input) => input.value)
+      .filter(Boolean);
+  }
+
+  async function populateBrandOptions() {
+    if (!brandSelect) return;
+    try {
+      const products = await api.get("/products");
+      if (!Array.isArray(products)) return;
+      const brands = Array.from(
+        new Set(products.map((item) => (item && item.brand ? String(item.brand).trim() : "")).filter(Boolean)),
+      ).sort((a, b) => a.localeCompare(b));
+      for (const brand of brands) {
+        brandSelect.appendChild(el("option", { value: brand, text: brand }));
+      }
+    } catch {
+      // Keep default "All brands" option if catalogue list fails.
+    }
   }
 
   function renderProfile(profile) {
@@ -106,6 +132,15 @@ router.start(async () => {
       card.appendChild(el("p", { class: "product-brand", text: String(product.brand) }));
     }
     card.appendChild(el("h2", { class: "product-name", text: String(product.name || "Unnamed product") }));
+
+    if (Array.isArray(product.concern_tags) && product.concern_tags.length) {
+      const tagRow = el("div", { class: "chip-group" });
+      for (const tag of product.concern_tags) {
+        if (!tag) continue;
+        tagRow.appendChild(el("span", { class: "tag", text: String(tag) }));
+      }
+      if (tagRow.childNodes.length) card.appendChild(tagRow);
+    }
 
     const reason = typeof product.reason === "string" && product.reason.trim()
       ? product.reason.trim()
@@ -177,6 +212,15 @@ router.start(async () => {
       for (const concern of selectedConcerns()) {
         params.append("concerns", concern);
       }
+      for (const excl of selectedExclusions()) {
+        params.append("exclude", excl);
+      }
+      if (brandSelect && brandSelect.value) {
+        params.set("brand", brandSelect.value);
+      }
+      if (categorySelect && categorySelect.value) {
+        params.set("category", categorySelect.value);
+      }
       const query = params.toString();
       const payload = await api.get(query ? `/recommendations?${query}` : "/recommendations");
       if (noticesBox && payload && Array.isArray(payload.missing_concern_notices) && payload.missing_concern_notices.length) {
@@ -212,6 +256,15 @@ router.start(async () => {
   if (concernsGroup) {
     concernsGroup.addEventListener("change", () => loadRecommendations());
   }
+  if (excludeGroup) {
+    excludeGroup.addEventListener("change", () => loadRecommendations());
+  }
+  if (brandSelect) {
+    brandSelect.addEventListener("change", () => loadRecommendations());
+  }
+  if (categorySelect) {
+    categorySelect.addEventListener("change", () => loadRecommendations());
+  }
 
   // Profile is supplementary context; a failure here does not hide recommendations.
   const profilePromise = auth.fetchProfile().catch(() => {
@@ -219,5 +272,5 @@ router.start(async () => {
     return null;
   });
 
-  await Promise.all([loadRecommendations(), profilePromise.then(renderProfile)]);
+  await Promise.all([populateBrandOptions(), loadRecommendations(), profilePromise.then(renderProfile)]);
 });
