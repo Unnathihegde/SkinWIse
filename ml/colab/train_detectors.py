@@ -118,6 +118,10 @@ def _runtime_info() -> dict[str, object]:
     return info
 
 
+def _detector_model_version(detector: str, generated_at: datetime) -> str:
+    return f"detector_{detector}-{generated_at.strftime('%Y-%m-%d')}"
+
+
 def _run(command: list[str], repo_dir: Path) -> tuple[int, float]:
     print("$ " + " ".join(command), flush=True)
     started = time.perf_counter()
@@ -172,6 +176,7 @@ def main() -> None:
         flush=True,
     )
 
+    generated_at = datetime.now(UTC)
     detectors_summary: dict[str, object] = {}
     for detector in DETECTORS:
         data_yaml = out_dir / f"data_{detector}.yaml"
@@ -193,6 +198,7 @@ def main() -> None:
             print(f"[colab] {detector}: NOT TRAINED - {reason}", flush=True)
             detectors_summary[f"detector_{detector}"] = {
                 "status": "not_trained",
+                "model_version": None,
                 "reason": reason,
                 "metrics": None,
             }
@@ -233,6 +239,7 @@ def main() -> None:
             print(f"[colab] {detector}: NOT TRAINED - {reason}", flush=True)
             detectors_summary[f"detector_{detector}"] = {
                 "status": "training_failed",
+                "model_version": None,
                 "reason": reason,
                 "training_time_seconds": round(train_seconds, 2),
                 "metrics": None,
@@ -277,6 +284,7 @@ def main() -> None:
         size_bytes = weights_path.stat().st_size
         detectors_summary[f"detector_{detector}"] = {
             "status": "trained",
+            "model_version": _detector_model_version(detector, generated_at),
             "weights": weights_path.name,
             "model_size_bytes": size_bytes,
             "model_size_mb": round(size_bytes / (1024 * 1024), 3),
@@ -303,7 +311,7 @@ def main() -> None:
         )
 
     payload = {
-        "generated_at": datetime.now(UTC).isoformat(),
+        "generated_at": generated_at.isoformat(),
         "seed": SEED,
         "confidence_threshold": CONF_THRESHOLD,
         "match_iou_threshold": MATCH_IOU,

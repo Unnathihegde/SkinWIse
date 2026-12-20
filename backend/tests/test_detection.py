@@ -213,6 +213,47 @@ def test_partial_detector_keeps_available_boxes_only(app, client):
     assert "dark_circle" in detections["message"]
 
 
+def test_corrupt_detector_weights_keep_app_running_and_log_real_error(
+    tmp_path, monkeypatch, caplog
+):
+    from backend.app.core.config import Settings
+    from backend.app.main import create_app
+    from backend.tests.conftest import TEST_SECRET_KEY
+    from ml.src.inference import detector as detector_module
+
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "detector_dark_circle.pt").write_bytes(b"not a real checkpoint")
+
+    def _fail(_path):
+        raise RuntimeError("weights could not be parsed")
+
+    monkeypatch.setattr(detector_module, "_load_yolo_model", _fail)
+    settings = Settings(
+        _env_file=None,
+        app_env="test",
+        database_url=f"sqlite:///{(tmp_path / 'det.db').as_posix()}",
+        secret_key=TEST_SECRET_KEY,
+        cors_origins="http://testserver",
+        upload_dir=str(tmp_path / "uploads"),
+        ml_artifacts_dir=artifacts,
+    )
+    with caplog.at_level("INFO"):
+        application = create_app(settings)
+    try:
+        detector = application.state.detector
+        assert detector.is_available is False
+        assert detector.detector_statuses == {
+            "acne": {"status": "unavailable"},
+            "dark_circle": {"status": "unavailable"},
+        }
+        assert "weights could not be parsed" in detector.errors["dark_circle"]
+        assert "detector_dark_circle.pt" in caplog.text
+        assert "weights could not be parsed" in caplog.text
+    finally:
+        application.state.engine.dispose()
+
+
 def test_detector_dependency_override_is_not_real_files(app, client):
     # The default app fixture has no detector artifacts; overriding with a fake
     # proves tests do not depend on weights existing in ml/artifacts.

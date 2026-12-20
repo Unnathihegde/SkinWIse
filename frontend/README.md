@@ -26,10 +26,13 @@ The backend must allow the frontend origin and credentials. `.env.example` in
 the repository root sets:
 
 ```
-CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost:5500,http://127.0.0.1:5500
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-The backend's built-in development default is the same list. Cookies are sent
+`.env` in the local workspace must match, with `COOKIE_SECURE=false` for local
+HTTP. The backend's built-in development default also allows ports 5500; the
+checked-in `.env.example` lists the two 5173 origins used by the dev runner.
+Cookies are sent
 with `credentials: "include"` on every request, including the XMLHttpRequest
 upload. Session cookies are `HttpOnly`, `SameSite=Lax`, and `Path=/`; the
 `csrf_token` cookie is readable by JavaScript (required for the double-submit

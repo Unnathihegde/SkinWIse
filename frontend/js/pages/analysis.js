@@ -627,6 +627,27 @@ router.start(async () => {
     return section;
   }
 
+  function wrapExperimentalClassifier(section) {
+    const details = el("details", {
+      class: "result-section classifier-experimental",
+      "aria-label": "Experimental skin-concern classifier",
+    });
+    details.appendChild(
+      el("summary", {
+        class: "result-section-title",
+        text: "Experimental: skin-concern classifier",
+      }),
+    );
+    details.appendChild(
+      el("p", {
+        class: "result-caption",
+        text: "Experimental only and not used for the main result. The SCIN classifier is weak (acne precision about 0.37 on its test set), so classifier estimates are collapsed here.",
+      }),
+    );
+    details.appendChild(section);
+    return details;
+  }
+
   function classifierUnavailableSection() {
     const section = el("section", {
       class: "result-section",
@@ -777,9 +798,9 @@ router.start(async () => {
       const classifierUnavailable = classifier
         && String(classifier.status || "").toLowerCase() !== "available";
       if (classifierUnavailable && !findings.length) {
-        resultsBody.appendChild(classifierUnavailableSection());
+        resultsBody.appendChild(wrapExperimentalClassifier(classifierUnavailableSection()));
       } else {
-        resultsBody.appendChild(findingsSection(findings));
+        resultsBody.appendChild(wrapExperimentalClassifier(findingsSection(findings)));
       }
       if (warnings.length) resultsBody.appendChild(warningsSection(warnings));
       appendLimitation(resultsBody, analysis);

@@ -74,6 +74,28 @@ function buildUrl(path) {
   return `${API_BASE_URL}${API_PREFIX}${suffix}`;
 }
 
+function connectionErrorMessage() {
+  const origin =
+    typeof window !== "undefined" && window.location && window.location.origin
+      ? window.location.origin
+      : "the frontend origin";
+  return (
+    `Server not running or unreachable at ${API_BASE_URL}. ` +
+    "Check that the backend is running (uvicorn backend.app.main:app --reload --port 8000), " +
+    "that the API URL in frontend/js/config.js is correct, and that " +
+    `the frontend origin (${origin}) is listed in CORS_ORIGINS in .env.`
+  );
+}
+
+function formatHttpErrorMessage(status, statusText, payload, { upload = false } = {}) {
+  const statusLabel = `${status}${statusText ? ` ${statusText}` : ""}`;
+  const detail = extractMessage(payload, "");
+  if (detail) return `Server returned ${statusLabel}: ${detail}`;
+  return upload
+    ? `Upload failed (${statusLabel}). Check the backend log for details.`
+    : `Request failed (${statusLabel}). Check the backend log for details.`;
+}
+
 function extractMessage(payload, fallback) {
   if (!payload) return fallback;
   if (typeof payload === "string") return payload;
@@ -124,13 +146,15 @@ async function parseResponse(response) {
 }
 
 async function toApiError(response, payload) {
-  const fallback = `Request failed (${response.status}${response.statusText ? ` ${response.statusText}` : ""}).`;
-  return new ApiError(extractMessage(payload, fallback), {
-    status: response.status,
-    code: extractCode(payload),
-    payload,
-    kind: "http",
-  });
+  return new ApiError(
+    formatHttpErrorMessage(response.status, response.statusText, payload),
+    {
+      status: response.status,
+      code: extractCode(payload),
+      payload,
+      kind: "http",
+    },
+  );
 }
 
 function withTimeoutSignal(signal) {
@@ -171,10 +195,7 @@ export function syncCsrfToken() {
           kind: "timeout",
         });
       }
-      throw new ApiError(
-        "We couldn't reach the server. Check your connection and try again.",
-        { kind: "network" },
-      );
+      throw new ApiError(connectionErrorMessage(), { kind: "network" });
     } finally {
       timeout.clear();
     }
@@ -252,10 +273,7 @@ export function refreshSession() {
         if (error && error.name === "AbortError") {
           throw new ApiError("The server took too long to respond.", { kind: "timeout" });
         }
-        throw new ApiError(
-          "We couldn't reach the server. Check your connection and try again.",
-          { kind: "network" },
-        );
+        throw new ApiError(connectionErrorMessage(), { kind: "network" });
       } finally {
         timeout.clear();
       }
@@ -325,10 +343,7 @@ export async function request(
         kind: "timeout",
       });
     }
-    throw new ApiError(
-      "We couldn't reach the server. Check your connection and try again.",
-      { kind: "network" },
-    );
+    throw new ApiError(connectionErrorMessage(), { kind: "network" });
   } finally {
     timeout.clear();
   }
@@ -464,7 +479,7 @@ export async function uploadFile(
       }
 
       const error = new ApiError(
-        extractMessage(data, `Upload failed (${xhr.status}).`),
+        formatHttpErrorMessage(xhr.status, xhr.statusText, data, { upload: true }),
         {
           status: xhr.status,
           code: extractCode(data),
@@ -526,11 +541,7 @@ export async function uploadFile(
     });
 
     xhr.addEventListener("error", () => {
-      reject(
-        new ApiError("The upload could not reach the server. Check your connection.", {
-          kind: "network",
-        }),
-      );
+      reject(new ApiError(`Upload failed. ${connectionErrorMessage()}`, { kind: "network" }));
     });
 
     xhr.addEventListener("timeout", () => {

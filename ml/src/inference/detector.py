@@ -3,11 +3,16 @@
 Artifact contract in ``ml/artifacts/``:
   - ``detector_acne.pt`` — optional single-class acne detector weights;
   - ``detector_dark_circle.pt`` — optional single-class dark-circle weights;
-  - ``detectors.json`` — ``{"model_version": "..."}`` metadata.
+  - ``detectors.json`` — metadata with per-detector ``model_version`` entries,
+    for example ``{"detectors": {"detector_dark_circle": {"model_version":
+    "detector_dark_circle-2026-12-20"}}}``. The legacy top-level
+    ``{"model_version": "..."}`` field is also accepted.
 
 A missing or unreadable weight file makes that detector report
 ``{"status": "unavailable"}``. No boxes are ever invented or substituted.
-This module uses CPU inference only and does not perform face detection.
+If a weight file exists but its metadata has no version, a version is derived
+from the weight file's modified time (with a warning); the detector still
+loads. This module uses CPU inference only and does not perform face detection.
 """
 
 from __future__ import annotations
@@ -15,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Mapping
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -121,6 +127,9 @@ class SkinDetector:
         self.max_boxes = int(max_boxes)
 
         self.model_version: str | None = None
+        self._versions: dict[str, str | None] = {
+            name: None for name in DETECTOR_FILES
+        }
         self._load_attempted = False
         self._models: dict[str, Any] = {}
         self._statuses: dict[str, str] = {
@@ -143,6 +152,17 @@ class SkinDetector:
                 self._errors[name] = f"{filename} was not found at startup."
                 logger.warning("Detector '%s' unavailable: %s not found", name, filename)
                 continue
+            if self._versions.get(name) is None:
+                version = self._derive_version(name, path)
+                self._versions[name] = version
+                logger.warning(
+                    "Detector '%s' has no model_version in %s; derived %s from %s "
+                    "modified time",
+                    name,
+                    DETECTORS_CONFIG_FILENAME,
+                    version,
+                    filename,
+                )
             try:
                 self._models[name] = _load_yolo_model(path)
                 self._statuses[name] = "available"
@@ -151,19 +171,28 @@ class SkinDetector:
                 self._models.pop(name, None)
                 self._statuses[name] = "unavailable"
                 self._errors[name] = (
-                    f"{filename} could not be loaded: {type(exc).__name__}"
+                    f"{filename} could not be loaded: {type(exc).__name__}: {exc}"
                 )
                 logger.warning(
-                    "Detector '%s' unavailable: %s could not be loaded (%s)",
+                    "Detector '%s' unavailable: %s could not be loaded (%s: %s)",
                     name,
                     filename,
                     type(exc).__name__,
+                    exc,
                 )
 
-        available = [name for name, status in self._statuses.items() if status == "available"]
+        available = [
+            name for name, status in self._statuses.items() if status == "available"
+        ]
+        if self.model_version is None:
+            for name in DETECTOR_FILES:
+                if name in available and self._versions.get(name):
+                    self.model_version = self._versions[name]
+                    break
         logger.info(
-            "Skin detectors at startup: available=%s; model_version=%s",
+            "Skin detectors at startup: available=%s; model_versions=%s; model_version=%s",
             available,
+            self.model_versions,
             self.model_version,
         )
 
@@ -182,11 +211,41 @@ class SkinDetector:
                 "Detector metadata could not be read (%s)", type(exc).__name__
             )
             return
-        version = data.get("model_version") if isinstance(data, Mapping) else None
+        if not isinstance(data, Mapping):
+            logger.warning(
+                "%s does not contain a JSON object; model_version is unavailable",
+                DETECTORS_CONFIG_FILENAME,
+            )
+            return
+
+        # Legacy top-level version remains supported for older metadata files.
+        version = data.get("model_version")
         if isinstance(version, str) and version.strip():
             self.model_version = version.strip()
-        else:
-            logger.warning("%s does not contain a string model_version", DETECTORS_CONFIG_FILENAME)
+
+        detector_entries = data.get("detectors")
+        if not isinstance(detector_entries, Mapping):
+            return
+        for name in DETECTOR_FILES:
+            entry = detector_entries.get(f"detector_{name}")
+            if not isinstance(entry, Mapping):
+                entry = detector_entries.get(name)
+            if not isinstance(entry, Mapping):
+                continue
+            detected_version = entry.get("model_version")
+            if isinstance(detected_version, str) and detected_version.strip():
+                self._versions[name] = detected_version.strip()
+
+    @staticmethod
+    def _derive_version(name: str, weight_path: Path) -> str:
+        """Derive a deterministic per-detector version from the weight file mtime."""
+
+        try:
+            modified = weight_path.stat().st_mtime
+            modified_date = datetime.fromtimestamp(modified, tz=UTC).strftime("%Y-%m-%d")
+        except OSError:
+            modified_date = datetime.now(UTC).strftime("%Y-%m-%d")
+        return f"detector_{name}-{modified_date}"
 
     @property
     def attempted(self) -> bool:
@@ -197,10 +256,19 @@ class SkinDetector:
         return any(status == "available" for status in self._statuses.values())
 
     @property
+    def model_versions(self) -> dict[str, str | None]:
+        return dict(self._versions)
+
+    @property
     def detector_statuses(self) -> dict[str, dict[str, str]]:
-        return {
-            name: {"status": self._statuses[name]} for name in DETECTOR_FILES
-        }
+        return {name: self._status_entry(name) for name in DETECTOR_FILES}
+
+    def _status_entry(self, name: str) -> dict[str, str]:
+        entry = {"status": self._statuses[name]}
+        version = self._versions.get(name)
+        if self._statuses[name] == "available" and version:
+            entry["model_version"] = version
+        return entry
 
     @property
     def errors(self) -> dict[str, str]:
@@ -272,7 +340,7 @@ class SkinDetector:
             raise ValueError("image is empty")
 
         statuses: dict[str, dict[str, str]] = {
-            name: {"status": self._statuses[name]} for name in DETECTOR_FILES
+            name: self._status_entry(name) for name in DETECTOR_FILES
         }
         all_boxes: list[dict[str, Any]] = []
 
@@ -291,6 +359,7 @@ class SkinDetector:
 
         return {
             "model_version": self.model_version,
+            "model_versions": self.model_versions,
             "detectors": statuses,
             "boxes": all_boxes,
         }

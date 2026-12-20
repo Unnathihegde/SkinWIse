@@ -6,6 +6,12 @@
 
 > This file is the single source of truth for project status. Update it at the end of every working session. Do not mark a milestone complete unless its exit criteria were executed and observed.
 
+**Context changes (2026-12-20):**
+- Project moved from `C:\Users\unnat\OneDrive\Documents\SkinWise` to `D:\dev\SkinWise`; `.venv` recreated there (Python 3.11, CPU torch). Work only in `D:\dev\SkinWise`.
+- Dark-circle detector is TRAINED: `ml/artifacts/detector_dark_circle.pt` and `detectors.json` exist (real test metrics: precision 0.854, recall 0.788, mAP50 0.812, mAP50-95 0.380; only 33 test images, small and approximate).
+- Acne detector is NOT trained (no vetted acne dataset yet); it must report unavailable, never fake boxes.
+- SCIN classifier `ml/artifacts/model.pt` is weak (acne precision 0.37) and stays demoted in the collapsed experimental section.
+
 ---
 
 ## Milestone checklist
@@ -16,8 +22,8 @@
 | 2 | Dataset verification | ✅ **SCIN verified 2026-12-20** | `ml/DATASET_RIGHTS.md`, `docs/dataset_rights_manifest.md`; SCIN Data Use License permits training, public demo, requires attribution. 1,500-case subset downloaded from official GCS. |
 | 3 | ML data pipeline | ✅ **Built and tested** | `ml/src/data`, `ml/src/preprocessing`; grouped deterministic split (seed 42), mixed-label/missing-ID rejection, transforms; 37 ML tests pass. |
 | 4 | Classification experiments | ✅ **Two real CPU runs completed** | Small CNN and MobileNetV2; case-level primary metrics, image-level secondary; real results in `ml/MODEL_REPORT.md`. Small CNN collapsed to majority class; MobileNetV2 case macro-F1 0.6882. |
-| 5 | Detection experiments | ⬜ Not started | Depends on a legally usable bounding-box dataset; `ultralytics` is installed in the pinned environment but no detector has been trained. |
-| 6 | Inference integration | ⬜ Not started | Depends on a trained model and the ML package layout. |
+| 5 | Detection experiments | 🟡 **Partial — dark-circle trained, acne untrained** | `ml/artifacts/detector_dark_circle.pt` exists; real test metrics precision 0.854, recall 0.788, mAP50 0.812, mAP50-95 0.380 on only 33 test images (small/approximate). No vetted acne dataset; `detector_acne.pt` absent and reports unavailable. |
+| 6 | Inference integration | 🟡 **Implemented (classifier weak, acne unavailable)** | Shared inference loader loads checkpoint(s); backend startup logs dark-circle detector loaded and acne unavailable. SCIN classifier is weak (acne precision 0.37) and collapsed in the UI. |
 | 7 | FastAPI backend | ⬜ Not started | Depends on inference interface and database schema. |
 | 8 | Frontend | 🟡 **Implemented and E2E-verified against the real backend (`model_unavailable` path); completed-result rendering verified with a browser test double only** | 10 HTML pages, CSS, 6 shared JS modules and 10 page modules. 133/133 real-backend Playwright checks passed; 19/19 completed-path test-double checks passed. No committed frontend test suite; no real-model completed result observed. See session log and `frontend/README.md`. |
 | 9 | Integration | ⬜ Not started | Depends on Milestones 6–8. |
@@ -234,3 +240,21 @@ If the repository is unrecoverable, the sequence becomes: scaffold `ml/` package
 - Browser verification (temporary Playwright script outside repo, route-intercepted fake API; **20 passed / 0 failed**, 0 page failures): counts, canvas labels/red and blue pixels, slider hiding weak boxes, toggle hiding all boxes, resize redrawing (canvas 400 -> 343 px matching image), no mutation requests from overlay, unavailable/partial messages, disclaimer visible. This is UI-contract evidence only, not real detector inference.
 - **Limitations / blockers:** `ml/artifacts/detector_acne.pt`, `detector_dark_circle.pt`, and `detectors.json` are still absent and git-ignored; no permitted bounding-box dataset has been confirmed, so no detector was trained or evaluated and real box output could not be observed. All browser/backend detection tests use an injected fake detector; no accuracy is claimed. Concurrent workspace files (`ml/src/detection/`, `ml/tests/test_detection.py`, `ml/DATASET_RIGHTS.md`, `requirements-ml.txt`, `ml/colab/`, `ml/configs/detection_sources.yaml`) were left untouched and not staged.
 - Commit: `feat: detection boxes in api and frontend` (no push).
+
+### 2026-12-20 - Detector metadata version alignment
+
+- Fixed `detectors.json` metadata mismatch: `ml/colab/train_detectors.py` now writes a per-detector `model_version` (for example `detector_dark_circle-2026-12-20`, or `null` when not trained), and `ml/src/inference/detector.py` reads per-detector versions under `detectors.detector_<name>` while retaining legacy top-level `model_version` support.
+- Loader tolerates missing per-detector versions for existing weight files by deriving `detector_<name>-YYYY-MM-DD` from the weight file's UTC modified time and logging a warning; the detector still loads instead of being disabled. Startup log now reports available detectors, `model_versions`, and legacy `model_version`.
+- Added tests in `ml/tests/test_detector.py` covering writer/loader agreement and missing-version derivation from weight mtime.
+- Real startup log confirmed `dark_circle` loaded (`detector_dark_circle-2026-12-20` derived from the existing artifact) and `acne` unavailable (`detector_acne.pt not found`).
+- Verification: targeted detector suite 14 passed; full suite `pytest -q` -> 143 passed; ruff clean on changed files.
+
+### 2026-12-20 — D-drive path migration and server connectivity fix
+
+- **Path audit:** searched the repo for hard-coded `C:\`, `C:/Users` and `OneDrive` paths; only historical `docs/REPO_AUDIT.md` mentions the old location. `.env` and `.env.example` now both set `CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173` and `COOKIE_SECURE=false`. From `D:\dev\SkinWise`, `DATABASE_URL=sqlite:///./skinwise.db`, `UPLOAD_DIR=uploads` and `ML_ARTIFACTS_DIR=ml/artifacts` resolve to existing locations. A stale copied SQLite database was at revision `7f3c9a1b2d4e`; ran `alembic upgrade head` to `b1d4e8f2a6c9`.
+- **Root cause of "couldn't reach the server":** the stale database raised unhandled 500s, and Starlette's `ServerErrorMiddleware` returned those 500s outside `CORSMiddleware`, so browsers saw a CORS-blocked response as a network `TypeError`; the frontend also labelled every fetch failure with the generic connection message. Fix: catch unhandled exceptions inside the CORS-wrapped middleware and return a JSON 500 with CORS headers; added `backend/tests/test_cors.py` covering 401/403/404/500/preflight CORS.
+- **Startup/detector:** `backend/app/services/inference_service.py` logs explicit loaded/unavailable status per detector and guards detector initialization; `ml/src/inference/detector.py` includes the real exception message when a weight file fails to load. Observed startup: `Detector loaded: detector_dark_circle.pt ...` (model_version derived `detector_dark_circle-2026-12-20`) and `Detector unavailable: detector_acne.pt ... not found`. A temporary corrupt `detector_dark_circle.pt` run still started, returned `/health` 200, and logged the real Ultralytics load error.
+- **Frontend:** `frontend/js/api.js` now distinguishes network failures (message names `API_BASE_URL`, backend command, `config.js` URL and `CORS_ORIGINS`, `kind: "network"`) from HTTP errors (message includes status code and detail/upload status); `login.js` fallback updated. Verified `frontend/js/config.js` still defaults to `http://localhost:8000`. The weak SCIN classifier is now wrapped in a collapsed `<details>` "Experimental: skin-concern classifier" section.
+- **Real requests (cookies + CSRF):** `GET /health` 200 `{"status":"ok"}`; `GET /api/v1/auth/csrf` 200; register 201; login 200; `PUT`/`GET /api/v1/profile` 200; multipart `POST /api/v1/analysis` 201 with synthetic PNG (status `completed`, detections `partial`, acne unavailable, dark_circle available, 0 boxes); real 500 test response had `Access-Control-Allow-Origin: http://localhost:5173` and `Access-Control-Allow-Credentials: true`. On a real SCIN test image the real dark-circle detector returned 1 box (confidence 0.3827) and the results page drew it on the canvas (`1 possible dark circle found`). Synthetic-image E2E passes register → login → upload → results; no detection quality is judged from the synthetic face.
+- **Tooling/docs:** added `scripts/run_dev.ps1` (two PowerShell windows with `.venv` activated; removed stale untracked `dev.ps1`), added root `README.md`, updated `frontend/README.md`. Playwright E2E passed with no page errors; network-error UI check showed the new actionable message.
+- **Verification:** full suite `python -m pytest -q` -> **147 passed** (includes 4 new tests); `ruff check backend ml/src/inference/detector.py ml/tests/test_detector.py ml/colab/train_detectors.py` -> All checks passed; `node --check` clean on modified JS. Commit: `fix: path migration to D drive and server connectivity` (no push).

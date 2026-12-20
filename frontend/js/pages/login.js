@@ -78,7 +78,11 @@ router.start(() => {
       router.navigate(safeRedirect(getParam("redirect")));
     } catch (error) {
       let message = errorMessage(error);
-      if (error instanceof ApiError && error.status === 401 && /^Request failed/i.test(message)) {
+      if (
+        error instanceof ApiError &&
+        error.status === 401 &&
+        /^(Request failed|Server returned)/i.test(message)
+      ) {
         message = "Incorrect email or password.";
       }
       showFormAlert(alertBox, message, "error");

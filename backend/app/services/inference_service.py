@@ -47,7 +47,29 @@ def create_detector(
         iou_threshold=iou_threshold,
         max_boxes=max_boxes,
     )
-    detector.load()
+    try:
+        detector.load()
+    except Exception as exc:  # startup must continue without detectors
+        logger.exception("Detector initialization failed: %s", type(exc).__name__)
+
+    statuses = detector.detector_statuses
+    for name in ("dark_circle", "acne"):
+        status = statuses.get(name, {}).get("status", "unavailable")
+        filename = f"detector_{name}.pt"
+        if status == "available":
+            logger.info(
+                "Detector loaded: %s (%s, model_version=%s)",
+                filename,
+                name,
+                statuses.get(name, {}).get("model_version"),
+            )
+        else:
+            logger.warning(
+                "Detector unavailable: %s (%s): %s",
+                filename,
+                name,
+                detector.errors.get(name, "weights not loaded"),
+            )
     return detector
 
 
