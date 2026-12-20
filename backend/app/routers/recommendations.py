@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -24,6 +24,7 @@ DbSession = Annotated[Session, Depends(get_db)]
 def get_recommendations(
     user: ReadUser,
     db: DbSession,
+    concerns: Annotated[list[str] | None, Query()] = None,
 ) -> RecommendationResponse:
     profile = db.scalar(select(SkinProfile).where(SkinProfile.user_id == user.id))
-    return generate_recommendations(db, user, profile)
+    return generate_recommendations(db, user, profile, ticked_concerns=concerns)

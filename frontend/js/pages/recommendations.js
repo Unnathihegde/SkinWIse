@@ -37,6 +37,9 @@ function safeProductUrl(value) {
 }
 
 function priceText(product) {
+  if (product.price === null || product.price === undefined) {
+    return "Price not shown on the official site";
+  }
   if (typeof product.price_display === "string" && product.price_display.trim()) {
     return product.price_display.trim();
   }
@@ -46,8 +49,17 @@ function priceText(product) {
 router.start(async () => {
   const list = document.getElementById("recommendations-list");
   const alertBox = document.getElementById("recommendations-alert");
+  const noticesBox = document.getElementById("recommendations-notices");
+  const concernsGroup = document.getElementById("recommendations-concerns");
   const profileBanner = document.getElementById("recommendations-profile");
   const refreshButton = document.getElementById("recommendations-refresh");
+
+  function selectedConcerns() {
+    if (!concernsGroup) return [];
+    return Array.from(concernsGroup.querySelectorAll('input[name="concern"]:checked'))
+      .map((input) => input.value)
+      .filter(Boolean);
+  }
 
   function renderProfile(profile) {
     clear(profileBanner);
@@ -81,6 +93,15 @@ router.start(async () => {
     if (price) top.appendChild(el("span", { class: "product-price", text: price }));
     card.appendChild(top);
 
+    if (product.price !== null && product.price !== undefined && product.price_checked_at) {
+      card.appendChild(
+        el("p", {
+          class: "muted small",
+          text: `price checked on ${String(product.price_checked_at)}`,
+        }),
+      );
+    }
+
     if (product.brand) {
       card.appendChild(el("p", { class: "product-brand", text: String(product.brand) }));
     }
@@ -95,7 +116,7 @@ router.start(async () => {
     );
     card.appendChild(reasonBlock);
 
-    const url = safeProductUrl(product.url || product.product_url);
+    const url = safeProductUrl(product.url || product.source_url || product.product_url);
     if (url) {
       card.appendChild(
         el("a", {
@@ -103,7 +124,7 @@ router.start(async () => {
           href: url,
           target: "_blank",
           rel: "noopener noreferrer",
-          text: "View product",
+          text: "Buy on official site",
         }),
       );
     }
@@ -147,11 +168,20 @@ router.start(async () => {
 
   async function loadRecommendations({ refresh = false } = {}) {
     clear(alertBox);
+    if (noticesBox) clear(noticesBox);
     if (refresh) setBusy(refreshButton, true, "Refreshing…");
     renderLoading(list, "Finding products that fit your profile…", 3);
 
     try {
-      const payload = await api.get("/recommendations");
+      const params = new URLSearchParams();
+      for (const concern of selectedConcerns()) {
+        params.append("concerns", concern);
+      }
+      const query = params.toString();
+      const payload = await api.get(query ? `/recommendations?${query}` : "/recommendations");
+      if (noticesBox && payload && Array.isArray(payload.missing_concern_notices) && payload.missing_concern_notices.length) {
+        showFormAlert(noticesBox, payload.missing_concern_notices.join(" "), "info");
+      }
       const items = itemsFrom(payload);
       if (!items.length) {
         renderEmpty(payload);
@@ -179,6 +209,9 @@ router.start(async () => {
   }
 
   refreshButton.addEventListener("click", () => loadRecommendations({ refresh: true }));
+  if (concernsGroup) {
+    concernsGroup.addEventListener("change", () => loadRecommendations());
+  }
 
   // Profile is supplementary context; a failure here does not hide recommendations.
   const profilePromise = auth.fetchProfile().catch(() => {

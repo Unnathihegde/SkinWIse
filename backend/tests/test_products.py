@@ -150,3 +150,34 @@ def test_csv_parser_rejects_missing_fields_and_skips_example_row(tmp_path, app):
 def test_products_endpoint_does_not_seed_fake_products(client):
     register(client)
     assert client.get("/api/v1/products").json() == []
+
+
+def test_real_products_csv_parses_with_concern_tags_and_price_checked_at():
+    csv_path = REPO_ROOT / "data" / "products.csv"
+    parsed = parse_products_csv(csv_path)
+    assert parsed.rejected == []
+    assert len(parsed.rows) >= 12
+    with_price = [row for row in parsed.rows if row.price is not None]
+    without_price = [row for row in parsed.rows if row.price is None]
+    assert len(with_price) >= 8
+    assert len(without_price) >= 4
+    for row in parsed.rows:
+        assert row.source_url.startswith("https://")
+        assert row.concern_tags
+        if row.price is not None:
+            assert row.price_checked_at
+
+
+def test_csv_parser_allows_empty_price_but_rejects_missing_ingredients_or_url(tmp_path):
+    csv_path = tmp_path / "empty_price.csv"
+    csv_path.write_text(
+        "brand,name,category,price,currency,ingredients,source_url,concern_tags,price_checked_at\n"
+        "Cetaphil,Gentle Skin Cleanser,cleanser,,INR,Aqua;Glycerin,https://www.cetaphil.in/x.html,dry;sensitive skin,\n"
+        "Bad Co,No Ingredients,cleanser,,INR,,https://www.cetaphil.in/y.html,dry,\n"
+        "Bad Co,No Url,cleanser,,INR,Aqua;Glycerin,,dry,\n",
+        encoding="utf-8",
+    )
+    parsed = parse_products_csv(csv_path)
+    assert len(parsed.rows) == 1
+    assert parsed.rows[0].price is None
+    assert len(parsed.rejected) == 2

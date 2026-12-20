@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from sqlalchemy import func, select
 
-from backend.app.models import Product, ProductIngredient, Recommendation
+from backend.app.models import (
+    DetectedConcern,
+    Product,
+    ProductIngredient,
+    Recommendation,
+    SkinAnalysis,
+)
 from backend.app.services.product_service import normalize_ingredient
 from backend.tests.utils import csrf_headers, register
 
@@ -15,8 +21,10 @@ def _add_product(
     brand: str,
     name: str,
     category: str,
-    price: float,
+    price: float | None,
     ingredients: list[str],
+    concern_tags: list[str] | None = None,
+    price_checked_at: str | None = "2026-12-20",
 ) -> int:
     with app.state.session_factory() as db:
         product = Product(
@@ -26,6 +34,8 @@ def _add_product(
             price=price,
             currency="USD",
             source_url=f"https://example.com/{abs(hash(name))}",
+            concern_tags=concern_tags or [],
+            price_checked_at=price_checked_at,
             ingredients=[
                 ProductIngredient(name=item, normalized_name=normalize_ingredient(item))
                 for item in ingredients
@@ -201,3 +211,137 @@ def test_recommendation_reason_is_present_for_every_item_even_with_sparse_profil
     for item in body["items"]:
         assert item["reason"].strip()
         assert item["rank"] >= 1
+
+
+def test_recommendations_ticked_concerns_and_dark_circle_rules(app, client):
+    register(client)
+    _add_product(
+        app,
+        brand="Minimalist",
+        name="Salicylic Acid 2% Face Serum",
+        category="serum",
+        price=494.0,
+        ingredients=["Water", "Salicylic Acid"],
+        concern_tags=["Anti-acne", "Oil balance"],
+        price_checked_at="2026-12-20",
+    )
+    _add_product(
+        app,
+        brand="Minimalist",
+        name="Vitamin B5 Moisturizer",
+        category="moisturizer",
+        price=314.0,
+        ingredients=["Water", "Panthenol", "Glycerin"],
+        concern_tags=["Hydration", "Repair"],
+        price_checked_at="2026-12-20",
+    )
+
+    # Ticked dark_circles with no dark-circle product in catalogue -> clear notice
+    dc_missing = client.get("/api/v1/recommendations?concerns=dark_circles").json()
+    assert dc_missing["items"] == []
+    assert any(
+        "no verified product in our catalogue for this yet" in msg
+        for msg in dc_missing["missing_concern_notices"]
+    )
+    assert "Patch-test first. See a dermatologist for persistent or painful acne." in dc_missing["limitation_notice"]
+
+    # Ticked acne without a profile -> matches acne product with "Ticked on this page"
+    acne_ticked = client.get("/api/v1/recommendations?concerns=acne").json()
+    assert len(acne_ticked["items"]) == 1
+    assert acne_ticked["items"][0]["name"] == "Salicylic Acid 2% Face Serum"
+    assert "Ticked on this page" in acne_ticked["items"][0]["reason"]
+    assert acne_ticked["items"][0]["price_checked_at"] == "2026-12-20"
+
+    # Add a verified dark-circle product -> now dark_circles matches ONLY that product
+    _add_product(
+        app,
+        brand="Minimalist",
+        name="Vitamin K + Retinal 1% Eye Cream",
+        category="eye_cream",
+        price=449.0,
+        ingredients=["Water", "Caffeine", "Retinal"],
+        concern_tags=["dark circles", "under eye darkness"],
+        price_checked_at="2026-12-20",
+    )
+    dc_matched = client.get("/api/v1/recommendations?concerns=dark_circles").json()
+    assert [item["name"] for item in dc_matched["items"]] == ["Vitamin K + Retinal 1% Eye Cream"]
+    assert dc_matched["missing_concern_notices"] == []
+    assert "Ticked on this page" in dc_matched["items"][0]["reason"]
+
+
+def test_recommendations_use_detector_findings_but_ignore_classifier(app, client):
+    register(client, "detector@example.com", "detector-long-password")
+    _add_product(
+        app,
+        brand="Minimalist",
+        name="Vitamin K + Retinal 1% Eye Cream",
+        category="eye_cream",
+        price=449.0,
+        ingredients=["Water", "Caffeine"],
+        concern_tags=["dark circles", "under eye darkness"],
+    )
+    _add_product(
+        app,
+        brand="Minimalist",
+        name="Salicylic Acid 2% Face Serum",
+        category="serum",
+        price=494.0,
+        ingredients=["Water", "Salicylic Acid"],
+        concern_tags=["Anti-acne"],
+    )
+
+    from backend.app.models import User
+
+    with app.state.session_factory() as db:
+        user = db.scalar(select(User).where(User.email == "detector@example.com"))
+        assert user is not None
+        analysis = SkinAnalysis(
+            user_id=user.id,
+            status="completed",
+            limitation_notice="Cosmetic information only, not a medical diagnosis.",
+            detected_concerns=[
+                DetectedConcern(
+                    label="dark_circle",
+                    confidence=0.81,
+                    rank=1,
+                    kind="detector",
+                    x=0.1,
+                    y=0.2,
+                    w=0.2,
+                    h=0.1,
+                ),
+                DetectedConcern(
+                    label="acne_related",
+                    confidence=0.62,
+                    rank=2,
+                    kind="classifier",
+                ),
+            ],
+        )
+        db.add(analysis)
+        db.commit()
+
+    body = client.get("/api/v1/recommendations").json()
+    assert [item["name"] for item in body["items"]] == ["Vitamin K + Retinal 1% Eye Cream"]
+    assert "Possible spots found in your photo" in body["items"][0]["reason"]
+
+
+def test_recommendations_handle_empty_price_product(app, client):
+    register(client, "emptyprice@example.com", "empty-price-password")
+    _add_product(
+        app,
+        brand="Cetaphil",
+        name="Gentle Skin Cleanser",
+        category="cleanser",
+        price=None,
+        ingredients=["Aqua", "Glycerin", "Niacinamide"],
+        concern_tags=["dry", "sensitive skin"],
+        price_checked_at=None,
+    )
+    body = client.get("/api/v1/recommendations?concerns=dryness").json()
+    assert len(body["items"]) == 1
+    item = body["items"][0]
+    assert item["price"] is None
+    assert item["price_display"] == "Price not shown on the official site"
+    assert item["source_url"].startswith("https://")
+    assert "Price is not shown on the official site." in item["reason"]

@@ -35,9 +35,24 @@
 
         <div class="self-report-note" role="note">
           <span class="note-mark" aria-hidden="true">i</span>
-          <p><strong>Self-reported context.</strong> Matches are based only on what you told us about your skin and preferences, plus the product catalogue. They do not use photo analysis results. They are cosmetic suggestions, not medical advice.</p>
+          <p><strong>How matches work.</strong> Recommendations come from your self-reported profile, any concerns you tick below, and any detector findings in your latest photo — never the experimental classifier. Patch-test first. See a dermatologist for persistent or painful acne.</p>
         </div>
 
+        <fieldset class="profile-banner" id="recommendations-concerns">
+          <legend class="profile-fact-label">Tick concerns on this page</legend>
+          <div class="chip-group" role="group" aria-label="Concerns to match">
+            <label class="chip"><input type="checkbox" name="concern" value="acne"> Acne</label>
+            <label class="chip"><input type="checkbox" name="concern" value="dark_circles"> Dark circles</label>
+            <label class="chip"><input type="checkbox" name="concern" value="oiliness"> Oiliness</label>
+            <label class="chip"><input type="checkbox" name="concern" value="dryness"> Dryness</label>
+            <label class="chip"><input type="checkbox" name="concern" value="pigmentation"> Pigmentation / dark spots</label>
+            <label class="chip"><input type="checkbox" name="concern" value="sun_protection"> Sun protection</label>
+            <label class="chip"><input type="checkbox" name="concern" value="fine_lines"> Fine lines</label>
+            <label class="chip"><input type="checkbox" name="concern" value="dullness"> Dullness</label>
+          </div>
+        </fieldset>
+
+        <div id="recommendations-notices" class="form-alert" aria-live="polite"></div>
         <div id="recommendations-alert" class="form-alert" aria-live="polite"></div>
         <div id="recommendations-list" class="recommendations-list" aria-live="polite"></div>
 
@@ -46,7 +61,7 @@
           <a class="btn btn-text" href="onboarding.html">Update my profile</a>
         </div>
 
-        <p class="disclaimer-inline">SkinWise provides cosmetic information only — not a medical diagnosis. A product appearing here is not a claim that it treats a medical condition.</p>
+        <p class="disclaimer-inline">Cosmetic information only, not a medical diagnosis. Patch-test first. See a dermatologist for persistent or painful acne. A product appearing here is not a claim that it treats a medical condition.</p>
       </div>
     </section>
   </main>

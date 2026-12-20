@@ -14,8 +14,10 @@ from sqlalchemy.orm import Session, selectinload
 from ..models import Product, ProductIngredient
 from ..schemas.product import (
     ProductCreate,
+    clean_concern_tags,
     clean_ingredients,
     clean_price,
+    clean_price_checked_at,
     validate_source_url,
 )
 
@@ -40,10 +42,12 @@ class ProductInput:
     brand: str
     name: str
     category: str
-    price: Decimal
+    price: Decimal | None
     currency: str
     ingredients: list[str]
     source_url: str
+    concern_tags: list[str] = field(default_factory=list)
+    price_checked_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -104,6 +108,8 @@ def create_product(db: Session, payload: ProductCreate) -> Product:
         price=payload.price,
         currency=payload.currency,
         source_url=payload.source_url,
+        concern_tags=payload.concern_tags,
+        price_checked_at=payload.price_checked_at,
         ingredients=_ingredient_objects(payload.ingredients),
     )
     db.add(product)
@@ -167,6 +173,8 @@ def parse_products_csv(path: str | Path) -> ParsedProducts:
                 for index, column in enumerate(header)
             }
             row = {column: raw_row.get(column, "") for column in REQUIRED_CSV_COLUMNS}
+            raw_concern_tags = raw_row.get("concern_tags", "")
+            raw_price_checked_at = raw_row.get("price_checked_at", "")
 
             brand = row["brand"]
             name = row["name"]
@@ -175,9 +183,11 @@ def parse_products_csv(path: str | Path) -> ParsedProducts:
                 continue
 
             reasons: list[str] = []
-            for required in ("brand", "name", "category", "price", "currency"):
+            for required in ("brand", "name", "category"):
                 if not row[required]:
                     reasons.append(f"missing {required}")
+            if row["price"] and not row["currency"]:
+                reasons.append("missing currency")
             if not row["ingredients"]:
                 reasons.append("missing ingredients")
             if not row["source_url"]:
@@ -206,11 +216,27 @@ def parse_products_csv(path: str | Path) -> ParsedProducts:
                 except ValueError as exc:
                     reasons.append(str(exc))
 
+            concern_tags: list[str] = []
+            if raw_concern_tags:
+                tag_parts = [part.strip() for part in _INGREDIENT_SPLIT_RE.split(raw_concern_tags)]
+                tag_parts = [part for part in tag_parts if part]
+                try:
+                    concern_tags = clean_concern_tags(tag_parts)
+                except ValueError as exc:
+                    reasons.append(str(exc))
+
+            price_checked_at: str | None = None
+            if raw_price_checked_at:
+                try:
+                    price_checked_at = clean_price_checked_at(raw_price_checked_at)
+                except ValueError as exc:
+                    reasons.append(str(exc))
+
             if reasons:
                 rejected.append(RejectedRow(line_number, "; ".join(reasons), row))
                 continue
 
-            currency = row["currency"].upper()
+            currency = (row["currency"] or "INR").upper()
             if len(currency) != 3 or not currency.isalpha():
                 rejected.append(RejectedRow(line_number, "currency must be a 3-letter code", row))
                 continue
@@ -220,10 +246,12 @@ def parse_products_csv(path: str | Path) -> ParsedProducts:
                     brand=_normalize_text(brand),
                     name=_normalize_text(name),
                     category=_normalize_text(row["category"]),
-                    price=price if price is not None else Decimal("0.00"),
+                    price=price,
                     currency=currency,
                     ingredients=ingredients,
                     source_url=source_url,
+                    concern_tags=concern_tags,
+                    price_checked_at=price_checked_at,
                 )
             )
 
@@ -245,6 +273,8 @@ def import_products(db: Session, rows: list[ProductInput]) -> tuple[int, int]:
                 price=row.price,
                 currency=row.currency,
                 source_url=row.source_url,
+                concern_tags=row.concern_tags,
+                price_checked_at=row.price_checked_at,
                 ingredients=_ingredient_objects(row.ingredients),
             )
             db.add(product)
@@ -254,6 +284,8 @@ def import_products(db: Session, rows: list[ProductInput]) -> tuple[int, int]:
             existing.price = row.price
             existing.currency = row.currency
             existing.source_url = row.source_url
+            existing.concern_tags = row.concern_tags
+            existing.price_checked_at = row.price_checked_at
             existing.ingredients.clear()
             db.flush()
             existing.ingredients.extend(_ingredient_objects(row.ingredients))
