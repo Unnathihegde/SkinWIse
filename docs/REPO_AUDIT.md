@@ -395,3 +395,145 @@ No source files were created or modified. The only files added by this audit are
 - `.gitignore`
 
 A Git repository was initialized solely to record the Milestone 1 documentation commit, because none existed.
+
+---
+
+## 12. Environment update — final verified environment (2026-12-20, session 2)
+
+> This section is appended after the environment half of Milestone 1 was completed. The repository findings in §1–§11 are unchanged: **no project code, tests, notebooks, rights manifest, or commit `9870c61` are present.** `docs/SKINWISE_MASTER_PROMPT.md` is still missing.
+
+### 12.1 Virtual environment
+
+Created with `uv venv --python 3.11 .venv` (uv 0.12.0). No 3.11.17 interpreter was available; uv provisioned **CPython 3.11.15**, which satisfies the 3.11+ requirement.
+
+| Check | Observed |
+|-------|----------|
+| Activation | `.\.venv\Scripts\Activate.ps1` |
+| `python --version` | `Python 3.11.15` |
+| `(Get-Command python).Source` | `C:\Users\unnat\OneDrive\Documents\SkinWise\.venv\Scripts\python.exe` |
+| `sys.executable` | `C:\Users\unnat\OneDrive\Documents\SkinWise\.venv\Scripts\python.exe` |
+| Total frozen distributions | **156** (`uv pip freeze`) |
+| `.venv` in Git | Ignored via `.gitignore`; not committed |
+
+The global Python 3.13.2 interpreter is no longer used for project work.
+
+### 12.2 Pinned dependency files
+
+Four files were created at the repository root, with exact versions pinned from `uv pip freeze`:
+
+- `requirements-base.txt` — numpy, pandas, pillow, pyyaml, tqdm.
+- `requirements-ml.txt` — base + PyTorch CPU wheels from `https://download.pytorch.org/whl/cpu`, torchvision, matplotlib, seaborn, scikit-learn, opencv-python-headless, ultralytics, jupyter, ipykernel.
+- `requirements-backend.txt` — base + FastAPI, uvicorn[standard], pydantic, pydantic-settings, SQLAlchemy, Alembic, psycopg[binary], argon2-cffi, python-multipart, PyJWT.
+- `requirements-dev.txt` — pytest, pytest-cov, httpx, ruff.
+
+**JWT library choice:** **PyJWT** (`pyjwt==2.15.1`) instead of `python-jose`. PyJWT is actively maintained, has a smaller footprint, and covers the HS256/RS256 signing required for access tokens; python-jose has a weaker maintenance record and prior CVEs.
+
+**CPU PyTorch:** `torch==2.16.0+cpu` and `torchvision==0.29.2+cpu` were installed from the official CPU wheel index. `torch.cuda.is_available()` is `False`; `torch.version.cuda` is `None`.
+
+### 12.3 Final direct dependency versions
+
+| Group | Package | Version |
+|-------|---------|---------|
+| base | numpy | 2.4.6 |
+| base | pandas | 3.1.2 |
+| base | pillow | 13.0.0 |
+| base | pyyaml | 6.0.5 |
+| base | tqdm | 4.70.2 |
+| ml | matplotlib | 3.11.2 |
+| ml | seaborn | 0.13.2 |
+| ml | scikit-learn | 1.9.1 |
+| ml | torch | 2.16.0+cpu |
+| ml | torchvision | 0.29.2+cpu |
+| ml | opencv-python-headless | 5.1.0.95 (provides `cv2` 5.1.0) |
+| ml | ultralytics | 8.4.250 |
+| ml | jupyter | 1.1.1 |
+| ml | ipykernel | 7.4.0 |
+| backend | fastapi | 0.168.3 |
+| backend | uvicorn | 0.58.0 |
+| backend | pydantic | 2.14.4 |
+| backend | pydantic-settings | 2.16.4 |
+| backend | sqlalchemy | 2.1.10 |
+| backend | alembic | 1.20.1 |
+| backend | psycopg (with binary extra) | 3.3.10 |
+| backend | argon2-cffi | 25.1.0 |
+| backend | python-multipart | 0.0.37 |
+| backend | pyjwt | 2.15.1 |
+| dev | pytest | 9.2.0 |
+| dev | pytest-cov | 7.1.0 |
+| dev | httpx | 0.29.0 |
+| dev | ruff | 0.17.8 |
+
+### 12.4 OpenCV conflict resolution
+
+During installation, `ultralytics==8.4.250` pulled in **both** `opencv-python==5.1.0.95` and `opencv-python-headless==5.1.0.95`. Both distributions install the same `cv2` package and must not coexist.
+
+Actions taken:
+
+1. Confirmed both distributions were installed via `uv pip list`.
+2. Removed the GUI build: `uv pip uninstall opencv-python`.
+3. Force-reinstalled `opencv-python-headless==5.1.0.95` to restore shared `cv2` files that the uninstall may have removed.
+4. Verified with `uv pip list`, `import cv2`, and the smoke test that **only `opencv-python-headless` remains** and `cv2` imports as 5.1.0.
+
+Known caveat: `uv pip check` now reports one **metadata-only** incompatibility:
+
+```text
+The package `ultralytics` requires `opencv-python>=4.7.0,!=4.13.0.90`, but it's not installed
+```
+
+This is an Ultralytics packaging declaration, not a missing runtime module: `cv2` is provided by `opencv-python-headless` and the smoke test passes. `requirements-ml.txt` documents the post-install uninstall/reinstall step because re-running `uv pip install -r requirements-ml.txt` would otherwise re-add `opencv-python`. This is the only known dependency-check warning in the environment.
+
+### 12.5 Smoke test result
+
+Command:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\env_smoke_test.py
+```
+
+Result: **PASS — all environment checks succeeded, exit code 0.**
+
+Observed highlights:
+
+```text
+interpreter: C:\Users\unnat\OneDrive\Documents\SkinWise\.venv\Scripts\python.exe
+python: 3.11.15 (main, Jul 23 2026, 14:42:43) [MSC v.1944 64 bit (AMD64)]
+
+installed OpenCV distributions: opencv-python-headless
+OK: exactly one OpenCV distribution is installed (headless).
+
+torch version: 2.16.0+cpu
+torch.cuda.is_available(): False
+torch.version.cuda: None
+tensor matmul: [[1.0, 2.0], [3.0, 4.0]] @ [[5.0, 6.0], [7.0, 8.0]] = [[19.0, 22.0], [43.0, 50.0]] OK
+
+cv2 version: 5.1.0
+image op: BGR (10, 10, 3) -> gray (10, 10) -> resized (20, 20); non-zero pixels=96 OK
+
+PASS: all environment checks succeeded
+```
+
+`ruff check scripts\env_smoke_test.py` passes after two lint fixes (import style and a documented runtime version guard).
+
+### 12.6 pytest configuration and result
+
+`pytest.ini` was created with `testpaths = .`, strict markers/config, and `norecursedirs` excluding `.venv`, caches, datasets, and artefacts. Root discovery is temporary until `ml/tests` and `backend/tests` exist.
+
+```text
+platform win32 -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+configfile: pytest.ini
+collected 0 items
+no tests ran in 0.02s
+EXIT_CODE=5
+```
+
+Exit code 5 is expected: **there is still no test suite in this workspace.**
+
+### 12.7 What is still missing
+
+The environment is now pinned and verified, but the project itself has not changed:
+
+- No `ml/` code, notebooks, tests, or rights manifest.
+- No `backend/` or `frontend/`.
+- No commit `9870c61`.
+- No `docs/SKINWISE_MASTER_PROMPT.md`.
+- Repository recovery remains an **OPEN BLOCKER** pending the project owner's decision. No datasets were downloaded and no training was performed.

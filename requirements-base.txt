@@ -1,0 +1,9 @@
+# SkinWise — base dependencies
+# Shared by the ML and backend environments.
+# Versions verified with `uv pip freeze` in the project .venv on 2026-12-20.
+
+numpy==2.4.6
+pandas==3.1.2
+pillow==13.0.0
+pyyaml==6.0.5
+tqdm==4.70.2

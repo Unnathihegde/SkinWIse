@@ -1,8 +1,8 @@
 # SkinWise — Project Progress
 
 **Last updated:** 2026-12-20
-**Current phase:** Milestone 1 — Repository audit and environment verification
-**Repository state:** Empty workspace; Git repository initialized for this documentation commit only
+**Current phase:** Milestone 1 — environment completed; repository recovery open
+**Repository state:** No project code in workspace; pinned Python 3.11 environment created on 2026-12-20
 
 > This file is the single source of truth for project status. Update it at the end of every working session. Do not mark a milestone complete unless its exit criteria were executed and observed.
 
@@ -12,11 +12,11 @@
 
 | # | Milestone | Status | Evidence / notes |
 |---|-----------|--------|------------------|
-| 1 | Repository audit and environment | 🟡 **Complete as an audit; blocked on missing codebase** | Audit performed, environment verified, tests executed (0 collected). Expected repo and `9870c61` absent. See `docs/REPO_AUDIT.md`. |
-| 2 | Dataset verification | ⬜ Not started — **blocked** | No rights manifest exists; repository must be recovered or rebuilt first. No datasets downloaded. |
+| 1 | Repository audit and environment | 🟡 **Environment ✅ done; repository recovery is an OPEN BLOCKER** | Audit done (session 1). Pinned Python 3.11.15 `.venv`, split requirements, smoke test PASS, `pytest` exit 5 (0 tests). Expected repo and `9870c61` still absent. See `docs/REPO_AUDIT.md` §12. |
+| 2 | Dataset verification | ⬜ Not started — **blocked by B1** | No rights manifest exists; repository recovery is pending the owner's decision. No datasets downloaded. |
 | 3 | ML data pipeline | ⬜ Not started | Depends on Milestone 2 decisions. |
 | 4 | Classification experiments | ⬜ Not started | Depends on a legally usable labelled dataset. |
-| 5 | Detection experiments | ⬜ Not started | Depends on a legally usable bounding-box dataset; `ultralytics` not installed. |
+| 5 | Detection experiments | ⬜ Not started | Depends on a legally usable bounding-box dataset; `ultralytics` is installed in the pinned environment but no detector has been trained. |
 | 6 | Inference integration | ⬜ Not started | Depends on a trained model and the ML package layout. |
 | 7 | FastAPI backend | ⬜ Not started | Depends on inference interface and database schema. |
 | 8 | Frontend | ⬜ Not started | Depends on backend API contract. |
@@ -59,9 +59,33 @@ Status legend: ✅ complete and verified · 🟡 partially complete / complete w
 
 **Verdict:** the audit itself is complete, but Milestone 1's implicit assumption — that a working codebase exists — is false. Milestone 2 is blocked until the codebase is recovered or a rebuild is explicitly approved.
 
+### Environment half — completed 2026-12-20 (session 2)
+
+| Step | Task | Status | Evidence |
+|------|------|--------|----------|
+| E1 | Create `.venv` on Python 3.11 with `uv` | ✅ | `uv venv --python 3.11 .venv` → CPython **3.11.15** |
+| E2 | Prove venv interpreter is active | ✅ | `python --version` → `Python 3.11.15`; source → `.venv\Scripts\python.exe` |
+| E3 | Split and pin requirements | ✅ | `requirements-base.txt`, `requirements-ml.txt`, `requirements-backend.txt`, `requirements-dev.txt`; 156 distributions in `uv pip freeze` |
+| E4 | Install CPU PyTorch from official index | ✅ | `torch==2.16.0+cpu`, `torchvision==0.29.2+cpu`; `torch.cuda.is_available()` → `False` |
+| E5 | Resolve OpenCV conflict | ✅ | Removed `opencv-python`; kept only `opencv-python-headless==5.1.0.95` |
+| E6 | Write and run smoke test | ✅ | `scripts/env_smoke_test.py` → **PASS**, exit code 0 |
+| E7 | Create `pytest.ini` and run `pytest -v` | ✅ | Config loaded; **0 tests collected**, exit code 5 (expected) |
+| E8 | Lint the smoke-test script | ✅ | `ruff check scripts\env_smoke_test.py` → passes |
+| E9 | Update docs and commit | ✅ | `docs/REPO_AUDIT.md` §12; this file; commit message below |
+
+**Environment verdict:** the environment half of Milestone 1 is **DONE**. The venv is pinned, imports work, and the smoke test passes. `pytest` still collects 0 tests because no test suite exists.
+
+**Repository recovery remains an OPEN BLOCKER (B1).** Nothing in `ml/`, `backend/`, or `frontend/` has been created, no dataset has been downloaded, and no model has been trained.
+
+**Requirements caveat:** direct dependencies are pinned exactly; transitive dependencies are resolved by `uv`. `uv pip check` reports one metadata-only warning because `ultralytics` declares `opencv-python`, while only the headless build is installed; runtime `cv2` works and the smoke test passes. See `docs/REPO_AUDIT.md` §12.4.
+
+**Master prompt status:** `docs/SKINWISE_MASTER_PROMPT.md` is still **missing**; the session used the master prompt text from the conversation. It was not invented.
+
 ---
 
 ## Decisions made
+
+### Session 1 decisions (audit) — historical; items 5–6 were superseded in session 2
 
 1. **Report the workspace as empty rather than reconstructing history.** No code, tests, metrics, or notebook outputs were invented. The audit reflects only observed evidence.
 2. **Do not create project scaffolding in this session.** The session rules permit only the four documentation files. Creating an `ml/` skeleton now would pre-empt Milestone 2 design decisions and could conflict with recovered code.
@@ -71,39 +95,51 @@ Status legend: ✅ complete and verified · 🟡 partially complete / complete w
 6. **Treat `opencv-python-headless` as a candidate** for server-side/ML use, while noting the master prompt names `opencv-python`. Confirm before pinning dependencies.
 7. **Plan for CPU-only training.** No CUDA device is present; training size and location must be chosen accordingly.
 
+### Session 2 decisions (environment)
+
+8. **Use Python 3.11.15 via `uv` for the project venv.** A 3.11.17 interpreter was not available; 3.11.15 satisfies the master prompt's Python 3.11+ requirement and is pinned in `.venv`. No packages were installed into the global Python 3.13 interpreter.
+9. **Install PyTorch from the official CPU wheel index and pin the `+cpu` builds.** CUDA is unavailable, so CPU wheels are smaller and appropriate. `torch==2.16.0+cpu`, `torchvision==0.29.2+cpu`.
+10. **Choose PyJWT over python-jose for backend JWTs.** PyJWT is actively maintained, has a smaller footprint, and supports the HS256/RS256 signing needed for access tokens; python-jose has a weaker maintenance record and prior CVEs.
+11. **Keep only `opencv-python-headless`, despite Ultralytics declaring `opencv-python`.** The GUI build is unnecessary on a server and both distributions install the same `cv2` module. After install, `opencv-python` was uninstalled and headless was force-reinstalled. `uv pip check` reports a metadata-only warning; `requirements-ml.txt` documents the required post-install step.
+12. **Pin direct dependencies exactly in four purpose-specific files.** Versions were read from `uv pip freeze` (156 distributions total). Transitive dependencies are resolved by `uv` and are not separately locked yet.
+13. **Use root test discovery in `pytest.ini` temporarily.** `testpaths = .` lets an empty suite produce the expected exit code 5 instead of a missing-path error; narrow it to `ml/tests`/`backend/tests` once those directories exist.
+14. **Do not create application or ML code in this session.** Allowed changes were limited to environment files, the smoke test, `pytest.ini`, and documentation. No datasets downloaded, no training run, no `ml/`, `backend/`, or `frontend/` scaffolding.
+
 ---
 
 ## Blockers
 
-| # | Blocker | Impact | Resolution needed |
-|---|---------|--------|-------------------|
-| B1 | Existing repository and commit `9870c61` are absent | Cannot preserve, extend, or verify prior work; Milestone 2 cannot build on it | Recover the repo/archive/remote, or approve a rebuild |
-| B2 | No test suite present | "23 tests pass" is unverified; regression safety is absent | Restore tests with the repo, or write them during rebuild |
-| B3 | No dataset rights manifest | Cannot confirm any dataset is legal for public demo use | Recover manifest or perform Milestone 2 rights research |
-| B4 | No bounding-box dataset confirmed | Detection experiment cannot start | Milestone 2 research; keep detector untrained until resolved |
-| B5 | No GPU/CUDA | Training and inference will be CPU-only | Size experiments for CPU; benchmark; consider free GPU notebooks if licences permit |
-| B6 | No project virtual environment | Dependency drift and reproducibility risk | Create a pinned Python 3.11 environment in Milestone 2 |
+| # | Blocker | Status | Impact | Resolution needed |
+|---|---------|--------|--------|-------------------|
+| B1 | Existing repository and commit `9870c61` are absent | 🔴 **OPEN BLOCKER** | Cannot preserve, extend, or verify prior work; Milestone 2 cannot build on it | Recover the repo/archive/remote, or approve a rebuild — **awaiting owner decision** |
+| B2 | No test suite present | Open | "23 tests pass" is unverified; regression safety is absent | Restore tests with the repo, or write them during rebuild |
+| B3 | No dataset rights manifest | Open | Cannot confirm any dataset is legal for public demo use | Recover manifest or perform Milestone 2 rights research |
+| B4 | No bounding-box dataset confirmed | Open | Detection experiment cannot start | Milestone 2 research; keep detector untrained until resolved |
+| B5 | No GPU/CUDA | Open (accepted) | Training and inference will be CPU-only | Size experiments for CPU; benchmark; consider free GPU notebooks if licences permit |
+| B6 | No project virtual environment | ✅ **Resolved 2026-12-20** | Dependency drift and reproducibility risk | Pinned Python 3.11.15 `.venv` with split requirements and passing smoke test |
+| B7 | `uv pip check` reports Ultralytics requires `opencv-python`, but only headless is installed | Accepted caveat | Metadata-only warning; no runtime failure | Documented in `requirements-ml.txt`; revisit if Ultralytics changes its dependency |
 
 ---
 
 ## Open questions
 
-1. **Where is the existing repository?** Is it on another machine, a private GitHub remote, a backup, or an archive? If a remote exists, its URL is needed (do not commit credentials).
-2. **If it cannot be recovered, is a rebuild approved?** A rebuild changes the plan from "extend existing pipeline" to "recreate pipeline", and should be an explicit decision.
-3. **Which interpreter should be canonical: 3.11.15 via `uv`, or install 3.11.17?** The brief says 3.11.17; `uv` can provision a specific patch version if required.
-4. **`opencv-python` vs `opencv-python-headless`:** the brief names the former, but the latter is better for a headless backend. Confirm the choice before pinning.
-5. **Where will PostgreSQL run?** Docker is installed but `psql` and a PostgreSQL service are not. Docker Compose is the likely route.
-6. **Is there an existing dataset download or rights correspondence** that should be preserved when the repo is recovered?
+1. **Where is the existing repository?** — **OPEN.** Is it on another machine, a private GitHub remote, a backup, or an archive? If a remote exists, its URL is needed (do not commit credentials). This is blocker B1.
+2. **If it cannot be recovered, is a rebuild approved?** — **OPEN.** A rebuild changes the plan from "extend existing pipeline" to "recreate pipeline", and should be an explicit decision.
+3. **Which interpreter should be canonical?** — **RESOLVED (2026-12-20):** Python **3.11.15** via `uv` in `.venv`. 3.11.17 was not available; 3.11.15 satisfies 3.11+.
+4. **`opencv-python` vs `opencv-python-headless`?** — **RESOLVED (2026-12-20):** keep only `opencv-python-headless==5.1.0.95`; remove `opencv-python` after Ultralytics install. Metadata warning documented.
+5. **Where will PostgreSQL run?** — **OPEN.** Docker is installed but `psql` and a PostgreSQL service are not. Docker Compose is the likely route.
+6. **Is there an existing dataset download or rights correspondence** that should be preserved when the repo is recovered? — **OPEN.**
+7. **Should the project stay on 3.11.15, or should 3.11.17 be provisioned?** — **OPEN (minor).** Current env works; only change if exact patch parity with the original brief is required.
 
 ---
 
 ## Next actions (proposed Milestone 2 sequence)
 
-> Do not start until B1 is resolved and the user confirms.
+> Do not start until B1 (repository recovery) is resolved and the user confirms. Milestone 2 has **not** started.
 
-1. **Recover the repository** and re-run `git log --oneline -20` and `pytest -v`. Confirm `9870c61` and 23 passed.
-2. If recovered, **re-audit the actual code**: read the rights manifest, auditor, ingestion, splitting, YOLO runner, and consent docs; replace the "absent" rows in `docs/REPO_AUDIT.md` with real findings.
-3. **Create the pinned Python 3.11 environment** (`uv venv --python 3.11`) and a `requirements.txt` with exact versions; verify imports.
+1. **Recover the repository** and re-run `git log --oneline -20` and `pytest -v`. Confirm `9870c61` and 23 passed. **(OPEN — awaiting owner)**
+2. If recovered, **re-audit the actual code**: read the rights manifest, auditor, ingestion, splitting, YOLO runner, and consent docs; replace the "absent" rows in `docs/REPO_AUDIT.md` with real findings. **(Blocked by step 1)**
+3. ✅ **Done 2026-12-20:** Python 3.11.15 `.venv` created and pinned; requirements split; CPU PyTorch installed; OpenCV conflict resolved; smoke test passes.
 4. **Dataset verification (Milestone 2 proper):**
    - Verify SCIN's current terms for classification and public demonstration.
    - Search for a separate bounding-box dataset with verified provenance and demo permission.
@@ -126,3 +162,15 @@ If the repository is unrecoverable, the sequence becomes: scaffold `ml/` package
 - Created `docs/REPO_AUDIT.md`, `docs/PROJECT_PROGRESS.md`, `AGENTS.md`, `.gitignore`.
 - Initialized Git and committed the documentation only. No push.
 - **Outcome:** audit complete; project blocked on missing codebase (B1).
+
+### 2026-12-20 — Milestone 1 environment completion
+
+- Read `AGENTS.md`, `docs/REPO_AUDIT.md`, `docs/PROJECT_PROGRESS.md`. Confirmed `docs/SKINWISE_MASTER_PROMPT.md` is still missing.
+- Created `.venv` with `uv venv --python 3.11 .venv` → CPython 3.11.15; confirmed active interpreter is `.venv\Scripts\python.exe`.
+- Installed and pinned: base, ML (CPU PyTorch 2.16.0+cpu, torchvision 0.29.2+cpu, Ultralytics 8.4.250, Jupyter), backend (FastAPI 0.168.3, SQLAlchemy 2.1.10, PyJWT 2.15.1), dev (pytest 9.2.0, ruff 0.17.8). 156 distributions total.
+- Resolved OpenCV conflict: removed `opencv-python`, force-reinstalled `opencv-python-headless==5.1.0.95`; only headless remains.
+- Wrote `scripts/env_smoke_test.py`; ran it → **PASS**, exit 0 (CUDA False; torch matmul and cv2 image op OK).
+- Wrote `pytest.ini`; ran `pytest -v` → 0 collected, exit code 5 (expected, no tests yet).
+- Appended environment section to `docs/REPO_AUDIT.md`; updated this file.
+- Not created: `ml/`, `backend/`, `frontend/`, datasets, models. Not trained anything.
+- **Outcome:** environment half of Milestone 1 done; **B1 repository recovery remains OPEN** pending owner decision. No push.
