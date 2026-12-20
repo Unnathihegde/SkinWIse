@@ -613,6 +613,92 @@ export function normalizeFindings(analysis) {
     }));
 }
 
+export const DETECTOR_NAMES = ["acne", "dark_circle"];
+
+export function normalizeDetections(analysis) {
+  const empty = {
+    status: "unavailable",
+    model_version: null,
+    detectors: {
+      acne: { status: "unavailable" },
+      dark_circle: { status: "unavailable" },
+    },
+    boxes: [],
+    counts: { acne: 0, dark_circle: 0 },
+    acne_count: 0,
+    dark_circle_count: 0,
+    message: "Detection models are not available. No boxes were drawn.",
+  };
+  const raw = analysis && typeof analysis === "object" ? analysis.detections : null;
+  if (!raw || typeof raw !== "object") return empty;
+
+  const detectors = {};
+  for (const name of DETECTOR_NAMES) {
+    const entry = raw.detectors && typeof raw.detectors === "object" ? raw.detectors[name] : null;
+    const status = String(
+      entry && typeof entry === "object" ? entry.status : entry,
+    ).toLowerCase();
+    detectors[name] = { status: status === "available" ? "available" : "unavailable" };
+  }
+
+  const boxes = [];
+  const rawBoxes = Array.isArray(raw.boxes) ? raw.boxes : [];
+  for (const item of rawBoxes) {
+    if (!item || typeof item !== "object") continue;
+    const label = String(item.label || "").toLowerCase();
+    if (!DETECTOR_NAMES.includes(label)) continue;
+    if (detectors[label].status !== "available") continue;
+    const confidence = Number(item.confidence);
+    const x = Number(item.x);
+    const y = Number(item.y);
+    const w = Number(item.w);
+    const h = Number(item.h);
+    if (![confidence, x, y, w, h].every(Number.isFinite)) continue;
+    if (x < 0 || y < 0 || w <= 0 || h <= 0) continue;
+    if (x + w > 1.0001 || y + h > 1.0001) continue;
+    boxes.push({
+      label,
+      confidence: Math.max(0, Math.min(1, confidence)),
+      x,
+      y,
+      w,
+      h,
+    });
+  }
+  boxes.sort((a, b) => b.confidence - a.confidence || a.label.localeCompare(b.label));
+
+  const counts = { acne: 0, dark_circle: 0 };
+  for (const box of boxes) counts[box.label] += 1;
+
+  const available = DETECTOR_NAMES.filter((name) => detectors[name].status === "available");
+  let status = "unavailable";
+  if (available.length === DETECTOR_NAMES.length) status = "available";
+  else if (available.length === 1) status = "partial";
+
+  const message =
+    typeof raw.message === "string" && raw.message.trim()
+      ? raw.message.trim()
+      : status === "unavailable"
+        ? empty.message
+        : status === "partial"
+          ? "Some detection models are unavailable. Only available detector results are shown."
+          : null;
+
+  return {
+    status,
+    model_version:
+      typeof raw.model_version === "string" && raw.model_version.trim()
+        ? raw.model_version.trim()
+        : null,
+    detectors,
+    boxes,
+    counts,
+    acne_count: counts.acne,
+    dark_circle_count: counts.dark_circle,
+    message,
+  };
+}
+
 export function listItems(container, items, emptyText = "None reported") {
   clear(container);
   if (!items || !items.length) {

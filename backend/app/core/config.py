@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     upload_rate_limit_per_minute: int = 20
 
     ml_artifacts_dir: Path = REPO_ROOT / "ml" / "artifacts"
+    detector_conf_threshold: float = 0.30
+    detector_iou_threshold: float = 0.5
+    detector_max_boxes: int = 60
 
     @field_validator("app_env")
     @classmethod

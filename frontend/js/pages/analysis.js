@@ -3,16 +3,19 @@ import { ApiError, api, uploadFile } from "../api.js";
 import {
   ACCEPTED_IMAGE_EXTENSIONS,
   ACCEPTED_IMAGE_TYPES,
+  API_BASE_URL,
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_LABEL,
 } from "../config.js";
 import {
+  DETECTOR_NAMES,
   clear,
   confidencePercent,
   el,
   errorMessage,
   formatDate,
   getParam,
+  normalizeDetections,
   normalizeFindings,
   qualityWarnings,
   renderLoading,
@@ -63,6 +66,139 @@ function analysisErrorText(analysis) {
 
 const MAX_POLLS = 40;
 const POLL_INTERVAL_MS = 2500;
+
+const DETECTOR_COPY = {
+  acne: {
+    shortLabel: "Acne",
+    boxLabel: "Possible pimple",
+    legendLabel: "Possible pimple (acne)",
+    className: "acne",
+    stroke: "#b4433a",
+    fill: "rgba(180, 67, 58, 0.16)",
+    countText: (count) =>
+      `${count} possible acne ${count === 1 ? "spot" : "spots"} found`,
+  },
+  dark_circle: {
+    shortLabel: "Dark-circle",
+    boxLabel: "Possible dark circle",
+    legendLabel: "Possible dark circle",
+    className: "dark-circle",
+    stroke: "#3c6fa6",
+    fill: "rgba(60, 111, 166, 0.16)",
+    countText: (count) =>
+      `${count} possible dark ${count === 1 ? "circle" : "circles"} found`,
+  },
+};
+
+function storedImageUrl(analysis) {
+  const raw = typeof analysis?.image_url === "string" ? analysis.image_url.trim() : "";
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return `${API_BASE_URL}${raw.startsWith("/") ? raw : `/${raw}`}`;
+}
+
+function createDetectionOverlay({ image, canvas, boxes }) {
+  const context = canvas.getContext ? canvas.getContext("2d") : null;
+  let destroyed = false;
+  let frame = 0;
+  let resizeObserver = null;
+  const state = { visible: true, threshold: 30 };
+
+  function visibleBoxes() {
+    if (!state.visible) return [];
+    const minimum = state.threshold / 100;
+    return boxes.filter((box) => box.confidence + 1e-9 >= minimum);
+  }
+
+  function draw() {
+    if (destroyed || !context) return;
+    const width = image.clientWidth;
+    const height = image.clientHeight;
+    if (!width || !height) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const pixelWidth = Math.max(1, Math.round(width * dpr));
+    const pixelHeight = Math.max(1, Math.round(height * dpr));
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    context.clearRect(0, 0, width, height);
+
+    for (const box of visibleBoxes()) {
+      const copy = DETECTOR_COPY[box.label];
+      if (!copy) continue;
+      const bx = box.x * width;
+      const by = box.y * height;
+      const bw = Math.max(1, box.w * width);
+      const bh = Math.max(1, box.h * height);
+
+      context.fillStyle = copy.fill;
+      context.fillRect(bx, by, bw, bh);
+      context.lineWidth = 2;
+      context.strokeStyle = copy.stroke;
+      context.strokeRect(bx + 1, by + 1, Math.max(0, bw - 2), Math.max(0, bh - 2));
+
+      const percent = Math.round(box.confidence * 100);
+      const text = `${copy.boxLabel} ${percent}%`;
+      context.font = "600 11px Inter, system-ui, sans-serif";
+      const labelWidth = Math.ceil(context.measureText(text).width) + 8;
+      const labelHeight = 16;
+      const labelX = Math.min(Math.max(0, bx), Math.max(0, width - labelWidth));
+      let labelY = by - labelHeight - 2;
+      if (labelY < 0) labelY = Math.min(Math.max(0, height - labelHeight), by + 2);
+
+      context.fillStyle = copy.stroke;
+      context.fillRect(labelX, labelY, labelWidth, labelHeight);
+      context.fillStyle = "#fffdf8";
+      context.textBaseline = "middle";
+      context.fillText(text, labelX + 4, labelY + labelHeight / 2 + 0.5);
+    }
+  }
+
+  function scheduleDraw() {
+    if (destroyed || frame) return;
+    frame = window.requestAnimationFrame(() => {
+      frame = 0;
+      draw();
+    });
+  }
+
+  const handleResize = () => scheduleDraw();
+  image.addEventListener("load", handleResize);
+  window.addEventListener("resize", handleResize);
+  window.addEventListener("orientationchange", handleResize);
+  if (typeof ResizeObserver !== "undefined") {
+    resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(image);
+  }
+  if (image.complete && image.naturalWidth > 0) scheduleDraw();
+
+  return {
+    setVisible(value) {
+      state.visible = Boolean(value);
+      scheduleDraw();
+    },
+    setThreshold(value) {
+      const numeric = Number(value);
+      state.threshold = Number.isFinite(numeric) ? Math.max(0, Math.min(100, numeric)) : 0;
+      scheduleDraw();
+    },
+    visibleCount() {
+      return visibleBoxes().length;
+    },
+    redraw: scheduleDraw,
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      if (frame) window.cancelAnimationFrame(frame);
+      if (resizeObserver) resizeObserver.disconnect();
+      image.removeEventListener("load", handleResize);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
+    },
+  };
+}
 
 router.start(async () => {
   const uploadCard = document.getElementById("upload-card");
@@ -255,6 +391,15 @@ router.start(async () => {
     progressValue.textContent = "0%";
   }
 
+  let activeOverlay = null;
+
+  function destroyOverlay() {
+    if (activeOverlay) {
+      activeOverlay.destroy();
+      activeOverlay = null;
+    }
+  }
+
   function stopPolling() {
     if (state.pollTimer) {
       window.clearTimeout(state.pollTimer);
@@ -286,19 +431,230 @@ router.start(async () => {
     return section;
   }
 
+  function detectionStatusList(detections) {
+    const list = el("ul", { class: "detection-model-status", "aria-label": "Detector model status" });
+    for (const name of DETECTOR_NAMES) {
+      const copy = DETECTOR_COPY[name];
+      const status = detections.detectors[name]?.status || "unavailable";
+      list.appendChild(
+        el("li", { class: `detection-model detection-model-${status}` },
+          el("span", { class: `legend-swatch ${copy.className}`, "aria-hidden": "true" }),
+          el("span", { text: `${copy.shortLabel} detector: ${status}` }),
+        ),
+      );
+    }
+    return list;
+  }
+
+  function detectionsSection(detections, analysis) {
+    const section = el("section", {
+      class: "result-section detection-section",
+      "aria-label": "Possible spot detections",
+    });
+    section.appendChild(el("h3", { class: "result-section-title", text: "Possible spots in your photo" }));
+    section.appendChild(
+      el("p", {
+        class: "result-caption",
+        text: "Boxes mark possible visible spots estimated from this photo. They are cosmetic estimates only.",
+      }),
+    );
+
+    const availableNames = DETECTOR_NAMES.filter(
+      (name) => detections.detectors[name]?.status === "available",
+    );
+    if (detections.status === "unavailable") {
+      section.appendChild(
+        el("div", { class: "detection-unavailable", role: "status" },
+          el("p", {
+            class: "result-message",
+            text: detections.message || "Detection models are not available. No boxes were drawn.",
+          }),
+          el("p", {
+            class: "result-caption",
+            text: "No boxes were substituted. Boxes appear only when a detector model is available.",
+          }),
+        ),
+      );
+      section.appendChild(detectionStatusList(detections));
+      return section;
+    }
+
+    const unavailableNames = DETECTOR_NAMES.filter(
+      (name) => detections.detectors[name]?.status !== "available",
+    );
+    if (unavailableNames.length) {
+      const names = unavailableNames.map((name) => DETECTOR_COPY[name].shortLabel);
+      const verb = names.length === 1 ? "detector is" : "detectors are";
+      section.appendChild(
+        el("p", {
+          class: "detection-unavailable",
+          role: "status",
+          text: `${names.join(" and ")} ${verb} unavailable. Boxes are shown only for available detectors.`,
+        }),
+      );
+    }
+    section.appendChild(detectionStatusList(detections));
+
+    const counts = el("div", { class: "detection-counts", "aria-live": "polite" });
+    for (const name of availableNames) {
+      const count = detections.counts[name] ?? 0;
+      counts.appendChild(
+        el("p", {
+          class: "detection-count",
+          text: DETECTOR_COPY[name].countText(count),
+        }),
+      );
+    }
+    section.appendChild(counts);
+
+    if (!detections.boxes.length) {
+      section.appendChild(
+        el("p", {
+          class: "result-empty",
+          text: "No possible spots were flagged above the detection confidence threshold.",
+        }),
+      );
+      return section;
+    }
+
+    const imageUrl = storedImageUrl(analysis);
+    if (!imageUrl) {
+      section.appendChild(
+        el("p", {
+          class: "detection-unavailable",
+          text: "The stored photo URL is unavailable, so boxes cannot be drawn over the image.",
+        }),
+      );
+      return section;
+    }
+
+    const figure = el("figure", { class: "detection-figure" });
+    const stage = el("div", { class: "detection-stage" });
+    const image = el("img", {
+      class: "detection-image",
+      src: imageUrl,
+      alt: "Your uploaded photo with possible spot boxes",
+    });
+    const canvas = el("canvas", { class: "detection-canvas", "aria-hidden": "true" });
+    stage.append(image, canvas);
+    figure.appendChild(stage);
+    figure.appendChild(
+      el("figcaption", {
+        class: "result-caption",
+        text: "Boxes mark possible spots estimated from this photo. Confidence labels are estimates.",
+      }),
+    );
+
+    const controls = el("div", { class: "detection-controls" });
+    const toggleId = `boxes-toggle-${analysis.id ?? "current"}`;
+    const toggle = el("input", { type: "checkbox", id: toggleId, checked: true });
+    const toggleLabel = el("label", { class: "detection-toggle", for: toggleId },
+      toggle,
+      el("span", { text: "Show boxes" }),
+    );
+    const sliderId = `confidence-slider-${analysis.id ?? "current"}`;
+    const slider = el("input", {
+      type: "range",
+      id: sliderId,
+      class: "detection-slider",
+      min: "0",
+      max: "100",
+      step: "1",
+      value: "30",
+    });
+    const sliderValue = el("span", { class: "detection-slider-value", text: "30%" });
+    const sliderLabel = el("label", { class: "detection-slider-wrap", for: sliderId },
+      el("span", { text: "Minimum confidence" }),
+      slider,
+      sliderValue,
+    );
+    controls.append(toggleLabel, sliderLabel);
+
+    const legend = el("ul", { class: "detection-legend", "aria-label": "Box colours" });
+    for (const name of availableNames) {
+      const copy = DETECTOR_COPY[name];
+      legend.appendChild(
+        el("li", { class: "detection-legend-item" },
+          el("span", { class: `legend-swatch ${copy.className}`, "aria-hidden": "true" }),
+          el("span", { text: copy.legendLabel }),
+        ),
+      );
+    }
+
+    const filterNote = el("p", {
+      class: "detection-filter-note muted small",
+      role: "status",
+      "aria-live": "polite",
+    });
+    const overlay = createDetectionOverlay({ image, canvas, boxes: detections.boxes });
+    activeOverlay = overlay;
+
+    function updateFilterNote() {
+      const total = detections.boxes.length;
+      const threshold = Number(slider.value);
+      if (!toggle.checked) {
+        filterNote.textContent = "Boxes are hidden. Counts still show all returned boxes.";
+        return;
+      }
+      const visible = overlay.visibleCount();
+      if (!visible) {
+        filterNote.textContent = `No boxes at or above ${threshold}% confidence.`;
+        return;
+      }
+      if (visible < total) {
+        filterNote.textContent = `Showing ${visible} of ${total} boxes at ${threshold}% confidence or higher.`;
+        return;
+      }
+      filterNote.textContent = `Showing all ${total} ${total === 1 ? "box" : "boxes"} at ${threshold}% confidence or higher.`;
+    }
+
+    toggle.addEventListener("change", () => {
+      overlay.setVisible(toggle.checked);
+      updateFilterNote();
+    });
+    slider.addEventListener("input", () => {
+      const value = Number(slider.value);
+      sliderValue.textContent = `${value}%`;
+      overlay.setThreshold(value);
+      updateFilterNote();
+    });
+    image.addEventListener("error", () => {
+      filterNote.textContent = "The stored photo could not be loaded, so boxes cannot be drawn.";
+    });
+
+    section.append(figure, controls, legend, filterNote);
+    updateFilterNote();
+    return section;
+  }
+
+  function classifierUnavailableSection() {
+    const section = el("section", {
+      class: "result-section",
+      "aria-label": "Optional skin-concern classifier",
+    });
+    section.appendChild(el("h3", { class: "result-section-title", text: "Optional skin-concern classifier" }));
+    section.appendChild(
+      el("p", {
+        class: "result-empty",
+        text: "The optional skin-concern classifier isn't available for this analysis. No classifier findings were produced.",
+      }),
+    );
+    return section;
+  }
+
   function findingsSection(findings) {
-    const section = el("section", { class: "result-section", "aria-label": "Visible findings" });
-    section.appendChild(el("h3", { class: "result-section-title", text: "Visible cosmetic findings" }));
+    const section = el("section", { class: "result-section", "aria-label": "Optional skin-concern classifier" });
+    section.appendChild(el("h3", { class: "result-section-title", text: "Optional skin-concern classifier" }));
 
     if (!findings.length) {
       section.appendChild(
-        el("p", { class: "result-empty", text: "No visible cosmetic findings were flagged in this photo." }),
+        el("p", { class: "result-empty", text: "No visible cosmetic findings were flagged by the classifier in this photo." }),
       );
       return section;
     }
 
     section.appendChild(
-      el("p", { class: "result-caption", text: "Estimated from the photo you uploaded and shown with the model's confidence. This is not a diagnosis." }),
+      el("p", { class: "result-caption", text: "Classifier estimates are separate from the possible spot boxes. This is not a diagnosis." }),
     );
 
     const list = el("ul", { class: "finding-list" });
@@ -354,7 +710,9 @@ router.start(async () => {
     const analysis = unwrapAnalysis(rawAnalysis);
     const status = String(analysis.status || "").toLowerCase();
     const warnings = qualityWarnings(analysis);
+    const detections = normalizeDetections(analysis);
 
+    destroyOverlay();
     clear(resultsBody);
     clear(resultStatus);
     resultStatus.appendChild(statusPill(status));
@@ -386,6 +744,7 @@ router.start(async () => {
           }),
         ),
       );
+      resultsBody.appendChild(detectionsSection(detections, analysis));
       resultsBody.appendChild(warningsSection(warnings));
       appendLimitation(resultsBody, analysis);
       resultsBody.appendChild(resultActions({ includeRecommendations: false }));
@@ -411,7 +770,17 @@ router.start(async () => {
 
     if (status === "completed" || status === "complete" || status === "done") {
       const findings = normalizeFindings(analysis);
-      resultsBody.appendChild(findingsSection(findings));
+      resultsBody.appendChild(detectionsSection(detections, analysis));
+      const classifier = analysis.classifier && typeof analysis.classifier === "object"
+        ? analysis.classifier
+        : null;
+      const classifierUnavailable = classifier
+        && String(classifier.status || "").toLowerCase() !== "available";
+      if (classifierUnavailable && !findings.length) {
+        resultsBody.appendChild(classifierUnavailableSection());
+      } else {
+        resultsBody.appendChild(findingsSection(findings));
+      }
       if (warnings.length) resultsBody.appendChild(warningsSection(warnings));
       appendLimitation(resultsBody, analysis);
       resultsBody.appendChild(resultActions());
@@ -433,6 +802,7 @@ router.start(async () => {
   }
 
   function renderResultError(error, retry) {
+    destroyOverlay();
     clear(resultsBody);
     clear(resultStatus);
     const card = el("div", { class: "result-notice result-failed" },
@@ -503,6 +873,7 @@ router.start(async () => {
   }
 
   async function viewSavedAnalysis(id) {
+    destroyOverlay();
     savedMode.hidden = false;
     uploadCard.hidden = true;
     clear(resultStatus);
@@ -528,6 +899,7 @@ router.start(async () => {
     }
 
     stopPolling();
+    destroyOverlay();
     setFileError("");
     setControlsDisabled(true);
     hideProgress();
@@ -574,6 +946,7 @@ router.start(async () => {
 
   window.addEventListener("beforeunload", () => {
     stopPolling();
+    destroyOverlay();
     revokePreview();
   });
 

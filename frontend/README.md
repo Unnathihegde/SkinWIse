@@ -115,6 +115,26 @@ All paths below are relative to `/api/v1` and match the backend currently in
   "status": "completed | model_unavailable",
   "model_version": "cnn_scratch-v1",
   "findings": [{ "label": "Redness", "confidence": 0.62, "rank": 1 }],
+  "classifier": {
+    "status": "available | unavailable",
+    "model_version": "cnn_scratch-v1",
+    "findings": [{ "label": "Redness", "confidence": 0.62, "rank": 1 }]
+  },
+  "detections": {
+    "status": "available | partial | unavailable",
+    "model_version": "detectors-v1",
+    "detectors": {
+      "acne": { "status": "available | unavailable" },
+      "dark_circle": { "status": "available | unavailable" }
+    },
+    "boxes": [
+      { "label": "acne", "confidence": 0.82, "x": 0.10, "y": 0.20, "w": 0.15, "h": 0.12 }
+    ],
+    "counts": { "acne": 1, "dark_circle": 0 },
+    "acne_count": 1,
+    "dark_circle_count": 0,
+    "message": null
+  },
   "quality_warnings": [{ "code": "low_light", "message": "Photo is slightly underexposed" }],
   "limitation_notice": "SkinWise provides general, non-medical cosmetic skin information only...",
   "created_at": "2026-12-20T10:00:00Z",
@@ -124,6 +144,21 @@ All paths below are relative to `/api/v1` and match the backend currently in
 
 - Confidence is reported as `0..1` and displayed as a percentage; bars are only
   drawn when a numeric confidence is present.
+- The optional SCIN classifier (`classifier`, plus the top-level `findings`
+  alias kept for compatibility) is separate from the optional YOLO detector
+  result (`detections`). Either can be unavailable independently; overall
+  `status` is `completed` when at least one produced output and
+  `model_unavailable` when neither did.
+- Box coordinates are normalised to the stored image (`x`, `y`, `w`, `h` all
+  within `0..1`, with `x + w <= 1` and `y + h <= 1`). The analysis page draws
+  them on a `<canvas>` overlay over `image_url` without modifying the stored
+  photo: red-ish boxes for acne (labelled “Possible pimple …%”), blue boxes for
+  dark circles (“Possible dark circle …%”), a legend, a confidence slider that
+  hides weaker boxes, and a show/hide toggle. Boxes redraw on image resize.
+- Missing detector weight files report per-detector `status: "unavailable"`
+  with no boxes and a clear message; no boxes are fabricated. The repository
+  does not currently ship trained detector weights (`detector_acne.pt`,
+  `detector_dark_circle.pt` are git-ignored).
 - When status is `model_unavailable` the page shows: *"The analysis model isn't
   available yet. Quality checks ran, but no skin analysis was produced."* Quality
   warnings are listed, and nothing is substituted in place of a model result.
@@ -131,7 +166,8 @@ All paths below are relative to `/api/v1` and match the backend currently in
   accepts an in-progress status and polls `GET /analysis/{id}` while it lasts.
 - The visible disclaimer ("cosmetic information only — not a medical diagnosis")
   is always present on the analysis and results surfaces, alongside the API's
-  `limitation_notice` when one is returned.
+  `limitation_notice` when one is returned. Detector copy uses “possible” and
+  never presents boxes as a diagnosis.
 
 ### Profile object
 

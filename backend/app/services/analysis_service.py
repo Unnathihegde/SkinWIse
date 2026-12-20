@@ -5,15 +5,24 @@ from __future__ import annotations
 import logging
 import uuid
 from pathlib import Path
+from typing import Any
 
 from fastapi import UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from ml.src.inference.response import build_detection_result
+
 from ..core.config import Settings
 from ..core.errors import AppError
 from ..models import AnalysisImage, DetectedConcern, SkinAnalysis, User
-from ..schemas.analysis import AnalysisResponse, FindingOut, QualityWarningOut
+from ..schemas.analysis import (
+    AnalysisResponse,
+    ClassifierResultOut,
+    DetectionsOut,
+    FindingOut,
+    QualityWarningOut,
+)
 from . import image_storage
 from .inference_service import SkinConcernClassifier, analyze_image_file
 
@@ -26,10 +35,34 @@ _LOAD_OPTIONS = (
 
 
 def _serialize(analysis: SkinAnalysis) -> AnalysisResponse:
+    rows = sorted(analysis.detected_concerns, key=lambda item: item.rank)
     findings = [
         FindingOut(label=item.label, confidence=item.confidence, rank=item.rank)
-        for item in sorted(analysis.detected_concerns, key=lambda item: item.rank)
+        for item in rows
+        if item.kind != "detection"
     ]
+    detection_boxes = [
+        {
+            "label": item.label,
+            "confidence": item.confidence,
+            "x": item.x,
+            "y": item.y,
+            "w": item.w,
+            "h": item.h,
+        }
+        for item in rows
+        if item.kind == "detection"
+        and None not in (item.x, item.y, item.w, item.h)
+    ]
+    info = analysis.detector_info if isinstance(analysis.detector_info, dict) else {}
+    detections = build_detection_result(
+        {
+            "model_version": info.get("model_version"),
+            "detectors": info.get("detectors"),
+            "boxes": detection_boxes,
+            "message": info.get("message"),
+        }
+    )
     warnings = [
         QualityWarningOut(code=str(item.get("code", "")), message=str(item.get("message", "")))
         for item in (analysis.quality_warnings or [])
@@ -40,6 +73,12 @@ def _serialize(analysis: SkinAnalysis) -> AnalysisResponse:
         status=analysis.status,
         model_version=analysis.model_version,
         findings=findings,
+        classifier=ClassifierResultOut(
+            status="available" if analysis.model_version is not None else "unavailable",
+            model_version=analysis.model_version,
+            findings=findings,
+        ),
+        detections=DetectionsOut.model_validate(detections),
         quality_warnings=warnings,
         limitation_notice=analysis.limitation_notice,
         created_at=analysis.created_at,
@@ -57,6 +96,7 @@ async def create_analysis(
     upload: UploadFile,
     settings: Settings,
     classifier: SkinConcernClassifier,
+    detector: Any | None = None,
 ) -> AnalysisResponse:
     """Validate, strip metadata, store, and analyse an uploaded portrait."""
 
@@ -72,7 +112,7 @@ async def create_analysis(
     )
 
     try:
-        result, _predictions = analyze_image_file(classifier, absolute_path)
+        result, _predictions = analyze_image_file(classifier, absolute_path, detector)
         analysis = SkinAnalysis(
             user_id=user.id,
             status=result["status"],
@@ -80,6 +120,11 @@ async def create_analysis(
             quality_warnings=result.get("quality_warnings", []),
             limitation_notice=result["limitation_notice"],
         )
+        detections = result.get("detections") or {}
+        analysis.detector_info = {
+            "model_version": detections.get("model_version"),
+            "detectors": detections.get("detectors"),
+        }
         analysis.image = AnalysisImage(
             user_id=user.id,
             stored_path=relative_path,
@@ -88,14 +133,29 @@ async def create_analysis(
             width=prepared.width,
             height=prepared.height,
         )
-        analysis.detected_concerns = [
+        concerns: list[DetectedConcern] = [
             DetectedConcern(
+                kind="classifier",
                 label=str(finding["label"]),
                 confidence=float(finding["confidence"]),
                 rank=int(finding["rank"]),
             )
             for finding in result.get("findings", [])
         ]
+        for index, box in enumerate(detections.get("boxes", []), start=1):
+            concerns.append(
+                DetectedConcern(
+                    kind="detection",
+                    label=str(box["label"]),
+                    confidence=float(box["confidence"]),
+                    rank=index,
+                    x=float(box["x"]),
+                    y=float(box["y"]),
+                    w=float(box["w"]),
+                    h=float(box["h"]),
+                )
+            )
+        analysis.detected_concerns = concerns
         db.add(analysis)
         db.commit()
         saved = db.scalar(_get_statement().where(SkinAnalysis.id == analysis.id))

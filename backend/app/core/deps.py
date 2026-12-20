@@ -21,6 +21,12 @@ def get_app_settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
+def get_detector(request: Request):
+    """Return the optional YOLO detector layer; overridable in tests."""
+
+    return getattr(request.app.state, "detector", None)
+
+
 def get_current_user(
     request: Request,
     db: Annotated[Session, Depends(get_db)],

@@ -33,7 +33,7 @@ from backend.app.routers import (
     routines,
     users,
 )
-from backend.app.services.inference_service import create_classifier
+from backend.app.services.inference_service import create_classifier, create_detector
 from backend.app.services.rate_limit import InMemoryRateLimiter
 
 logger = logging.getLogger("skinwise")
@@ -62,8 +62,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     engine = create_engine_from_settings(settings)
     session_factory = create_session_factory(engine)
 
-    # Load any ML checkpoint once at application creation / startup.
+    # Load any ML checkpoint(s) once at application creation / startup.
     classifier = create_classifier(Path(settings.ml_artifacts_dir))
+    detector = create_detector(
+        Path(settings.ml_artifacts_dir),
+        conf_threshold=settings.detector_conf_threshold,
+        iou_threshold=settings.detector_iou_threshold,
+        max_boxes=settings.detector_max_boxes,
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -83,6 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.classifier = classifier
+    app.state.detector = detector
     app.state.rate_limiter = InMemoryRateLimiter(max_requests=10, window_seconds=60.0)
     app.state.upload_rate_limiter = InMemoryRateLimiter(
         max_requests=settings.upload_rate_limit_per_minute, window_seconds=60.0

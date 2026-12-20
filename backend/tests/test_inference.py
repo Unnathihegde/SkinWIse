@@ -85,6 +85,10 @@ def test_checkpoint_is_loaded_once_and_returns_top_three_findings(checkpoint_cli
     for item in findings:
         assert 0.0 <= item["confidence"] <= 1.0
     assert sum(item["confidence"] for item in findings) == pytest.approx(1.0, abs=1e-3)
+    assert body["classifier"]["status"] == "available"
+    assert body["classifier"]["findings"] == findings
+    assert body["detections"]["status"] == "unavailable"
+    assert body["detections"]["boxes"] == []
     assert body["quality_warnings"] == []
     assert body["limitation_notice"]
 
@@ -119,6 +123,9 @@ def test_corrupt_checkpoint_reports_model_unavailable_without_predictions(tmp_pa
             assert body["status"] == "model_unavailable"
             assert body["model_version"] is None
             assert body["findings"] == []
+            assert body["classifier"]["status"] == "unavailable"
+            assert body["detections"]["status"] == "unavailable"
+            assert body["detections"]["boxes"] == []
     finally:
         Base.metadata.drop_all(application.state.engine)
         application.state.engine.dispose()

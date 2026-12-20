@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
 from fastapi.responses import FileResponse
@@ -13,6 +13,7 @@ from ..core.database import get_db
 from ..core.deps import (
     get_app_settings,
     get_current_user,
+    get_detector,
     require_csrf,
     upload_rate_limit,
 )
@@ -28,6 +29,7 @@ WriteUser = Annotated[User, Depends(require_csrf)]
 DbSession = Annotated[Session, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_app_settings)]
 UploadLimit = Annotated[None, Depends(upload_rate_limit)]
+DetectorDep = Annotated[Any, Depends(get_detector)]
 
 
 @router.post("", response_model=AnalysisResponse, status_code=status.HTTP_201_CREATED)
@@ -37,6 +39,7 @@ async def create_analysis_endpoint(
     _upload_limit: UploadLimit,
     db: DbSession,
     settings: AppSettings,
+    detector: DetectorDep,
     file: Annotated[UploadFile | None, File()] = None,
     image: Annotated[UploadFile | None, File()] = None,
 ) -> AnalysisResponse:
@@ -44,7 +47,7 @@ async def create_analysis_endpoint(
     if upload is None:
         raise AppError(422, "validation_error", "An image file is required.")
     return await analysis_service.create_analysis(
-        db, user, upload, settings, request.app.state.classifier
+        db, user, upload, settings, request.app.state.classifier, detector
     )
 
 
