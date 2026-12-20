@@ -2,9 +2,37 @@
 
 from __future__ import annotations
 
+import pytest
+
+from backend.app.services.rate_limit import InMemoryRateLimiter
 from backend.tests.utils import csrf_headers, login, register
 
 EXPECTED_ERROR_KEYS = {"detail", "code"}
+
+
+def test_rate_limiter_prunes_only_fully_expired_keys(monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr("backend.app.services.rate_limit.time.monotonic", lambda: now[0])
+    limiter = InMemoryRateLimiter(
+        max_requests=2, window_seconds=60.0, prune_threshold=2
+    )
+
+    assert limiter.check("stale")[0]
+    now[0] = 161.0
+    assert limiter.check("fresh")[0]
+    assert limiter.check("new")[0]
+
+    # "stale" has no event inside the 60s window and is dropped; "fresh" remains.
+    assert limiter.tracked_keys == 2
+
+
+def test_rate_limiter_rejects_invalid_settings():
+    with pytest.raises(ValueError):
+        InMemoryRateLimiter(max_requests=0)
+    with pytest.raises(ValueError):
+        InMemoryRateLimiter(window_seconds=0)
+    with pytest.raises(ValueError):
+        InMemoryRateLimiter(prune_threshold=0)
 
 
 def test_login_is_rate_limited_after_ten_attempts(client):

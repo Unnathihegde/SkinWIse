@@ -7,7 +7,8 @@ from decimal import Decimal
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import JSON, Enum as SAEnum, ForeignKey, Numeric, String, Uuid
+from sqlalchemy import JSON, ForeignKey, Numeric, String, Uuid
+from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.core.database import Base, TimestampMixin, UUIDPrimaryKeyMixin
