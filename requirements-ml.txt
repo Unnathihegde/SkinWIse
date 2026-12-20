@@ -29,5 +29,6 @@ scikit-learn==1.9.1
 opencv-python-headless==5.1.0.95
 
 ultralytics==8.4.250
+roboflow==1.7.5
 jupyter==1.1.1
 ipykernel==7.4.0

@@ -1,0 +1,137 @@
+# SkinWise detection dataset sources.
+#
+# Rights and provenance findings for each source are recorded in
+# ml/DATASET_RIGHTS.md. Only sources with `decision: accepted` are downloaded
+# or used by ml/src/detection/prepare_data.py. Both acne projects below are
+# rejected because their exported filenames (`levle0_...` to `levle3_...`) and
+# lesion classes match the ACNE04 dataset's distinctive naming/label scheme.
+# Neither Roboflow page publishes a description or explicitly states its
+# provenance, so the rejection is deliberately conservative.
+
+seed: 42
+near_duplicate_hamming_threshold: 6
+
+detectors:
+  acne:
+    target_class: acne
+    # Merge all fine-grained acne labels into one class. Unknown class names
+    # raise an error rather than being silently dropped.
+    class_map:
+      blackheads: acne
+      dark spot: acne
+      nodules: acne
+      papules: acne
+      pustules: acne
+      whiteheads: acne
+      comedone: acne
+      nodule: acne
+      papule: acne
+      pustule: acne
+
+  dark_circle:
+    target_class: dark_circle
+    # Non-target classes present in accepted dark-circle exports are not boxes
+    # for this detector; they are dropped (mapped to null). Images left with no
+    # target box are skipped.
+    class_map:
+      dark_circle: dark_circle
+      darkcircle: dark_circle
+      puffy eyes - v3 dark circle: dark_circle
+      acne: null
+      eyebag: null
+      pigmentation: null
+      spots: null
+      wrinkle: null
+
+sources:
+  - id: acne-detection-zukbx
+    detector: acne
+    workspace: acne-detection-lhbzl
+    project: acne-detection-zukbx
+    version: 4
+    url: https://universe.roboflow.com/acne-detection-lhbzl/acne-detection-zukbx
+    licence: CC BY 4.0
+    images_reported: 1705
+    version_images_reported: 4433
+    classes:
+      - blackheads
+      - dark spot
+      - nodules
+      - papules
+      - pustules
+      - whiteheads
+    says_derived_from_acne04: false
+    provenance_assessment: >-
+      Page publishes no description and does not explicitly mention ACNE04.
+      Preview filenames use the distinctive `levle0_...` through `levle3_...`
+      convention and the six classes match the ACNE04 lesion scheme, so it is
+      treated as ACNE04-derived and rejected.
+    decision: rejected
+
+  - id: acne-detection-v1
+    detector: acne
+    workspace: acne-project-2auvb
+    project: acne-detection-v1
+    version: 1
+    url: https://universe.roboflow.com/acne-project-2auvb/acne-detection-v1
+    licence: CC BY 4.0
+    images_reported: 1419
+    classes:
+      - comedone
+      - nodule
+      - papule
+      - pustule
+    says_derived_from_acne04: false
+    provenance_assessment: >-
+      Page publishes no description and does not explicitly mention ACNE04.
+      Preview filenames use the distinctive `levle0_...` through `levle3_...`
+      convention and the lesion classes match ACNE04, so it is treated as
+      ACNE04-derived and rejected.
+    decision: rejected
+
+  - id: darkcircle-c2czb
+    detector: dark_circle
+    workspace: kartik-weather
+    project: darkcircle-c2czb
+    version: 1
+    url: https://universe.roboflow.com/kartik-weather/darkcircle-c2czb
+    licence: CC BY 4.0
+    images_reported: 458
+    version_images_reported: 1100
+    classes:
+      - Acne
+      - dark_circle
+      - darkcircle
+      - Eyebag
+      - pigmentation
+      - spots
+      - Wrinkle
+    says_derived_from_acne04: false
+    provenance_assessment: >-
+      No ACNE04 mention or ACNE04-style filenames observed; preview filenames
+      are timestamp/eye-image names. Community-uploaded, so the CC BY 4.0 label
+      is community-assigned and original photo provenance is unverified.
+    decision: accepted
+    attribution: >-
+      "darkcircle" detection dataset by kartik weather, Roboflow Universe,
+      licensed CC BY 4.0.
+
+  - id: dark-circles-19mqw
+    detector: dark_circle
+    workspace: skin-condition-detection
+    project: dark-circles-19mqw
+    version: 1
+    url: https://universe.roboflow.com/skin-condition-detection/dark-circles-19mqw
+    licence: CC BY 4.0
+    images_reported: 1114
+    classes:
+      - Puffy Eyes  - v3 Dark Circle
+    says_derived_from_acne04: false
+    provenance_assessment: >-
+      No ACNE04 mention or ACNE04-style filenames observed; preview filenames
+      are generic eye-image names. Community-uploaded, so the CC BY 4.0 label is
+      community-assigned and original photo provenance is unverified.
+    decision: accepted
+    attribution: >-
+      "Dark Circles" detection dataset by skin condition detection, Roboflow
+      Universe, licensed CC BY 4.0.
