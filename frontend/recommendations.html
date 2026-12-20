@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recommendations — SkinWise</title>
+  <meta name="description" content="SkinWise product recommendations with a plain-language reason for every match. Cosmetic information only.">
+  <meta name="theme-color" content="#f8f3ea">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="recommendations">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main" class="page-main">
+    <section class="section section-tight">
+      <div class="shell">
+        <header class="page-head">
+          <div>
+            <p class="eyebrow">Recommendations</p>
+            <h1 class="page-title">Products, with their reasons attached.</h1>
+            <p class="page-lede">Each product below is matched to your self-reported profile and concerns. The catalogue belongs to SkinWise — nothing is invented to fill a gap.</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-secondary" id="recommendations-refresh" type="button">Refresh</button>
+            <a class="btn btn-primary" href="routine.html">Open routine builder</a>
+          </div>
+        </header>
+
+        <aside class="profile-banner" id="recommendations-profile" hidden aria-label="Profile used for recommendations"></aside>
+
+        <div class="self-report-note" role="note">
+          <span class="note-mark" aria-hidden="true">i</span>
+          <p><strong>Self-reported context.</strong> Matches are based only on what you told us about your skin and preferences, plus the product catalogue. They do not use photo analysis results. They are cosmetic suggestions, not medical advice.</p>
+        </div>
+
+        <div id="recommendations-alert" class="form-alert" aria-live="polite"></div>
+        <div id="recommendations-list" class="recommendations-list" aria-live="polite"></div>
+
+        <div class="recommendations-foot">
+          <a class="btn btn-secondary" href="analysis.html">Run a new analysis</a>
+          <a class="btn btn-text" href="onboarding.html">Update my profile</a>
+        </div>
+
+        <p class="disclaimer-inline">SkinWise provides cosmetic information only — not a medical diagnosis. A product appearing here is not a claim that it treats a medical condition.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="app-footer"></div>
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <noscript>
+    <p class="noscript">SkinWise needs JavaScript to run. Please enable JavaScript in your browser.</p>
+  </noscript>
+  <script type="module" src="js/pages/recommendations.js"></script>
+</body>
+</html>

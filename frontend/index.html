@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SkinWise — Considered skincare guidance</title>
+  <meta name="description" content="SkinWise reads visible cosmetic skin cues from a photo you choose, combines them with your self-reported profile, and suggests a gentle routine. Cosmetic information only — not a medical diagnosis.">
+  <meta name="theme-color" content="#f8f3ea">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="landing">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="hero">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Skincare, considered</p>
+          <h1 class="display">Understand your skin, <em>without the guesswork.</em></h1>
+          <p class="lede">SkinWise looks at visible cosmetic cues in a photo you choose, pairs them with what you tell us about your skin, and helps you build a gentle routine. No promises of cures, no pressure to buy.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-large" id="hero-primary" href="register.html">Build your skin profile</a>
+            <a class="btn btn-secondary btn-large" id="hero-secondary" href="#how">See how it works</a>
+          </div>
+          <p class="hero-note">Cosmetic information only — not a medical diagnosis. SkinWise does not replace a dermatologist.</p>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-frame">
+            <div class="art-sun"></div>
+            <div class="art-arch"></div>
+            <div class="art-leaf art-leaf-a"></div>
+            <div class="art-leaf art-leaf-b"></div>
+            <div class="art-drop"></div>
+          </div>
+          <div class="art-chip art-chip-one">
+            <span class="art-chip-dot"></span>
+            <span>Quality checks first</span>
+          </div>
+          <div class="art-chip art-chip-two">
+            <span class="art-chip-dot art-chip-dot-blush"></span>
+            <span>Your profile, self-reported</span>
+          </div>
+          <div class="art-chip art-chip-three">
+            <span class="art-chip-dot art-chip-dot-sand"></span>
+            <span>Private by design</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="shell">
+        <div class="section-head">
+          <p class="eyebrow">How it works</p>
+          <h2 class="section-title">Three calm steps, no black box.</h2>
+          <p class="section-lede">SkinWise keeps the process visible: what you share, what the photo can and cannot show, and why a product appears in your list.</p>
+        </div>
+
+        <ol class="steps-grid">
+          <li class="step-card">
+            <span class="step-number">01</span>
+            <h3 class="step-title">Share a photo you choose</h3>
+            <p>Upload a clear, front-facing photo. We check format, size, and image quality before anything else is attempted.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-number">02</span>
+            <h3 class="step-title">Tell us about your skin</h3>
+            <p>Self-report your skin type, concerns, ingredients you'd rather avoid, budget, and the product categories you want. You can change this anytime.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-number">03</span>
+            <h3 class="step-title">Get guidance you can inspect</h3>
+            <p>See visible findings with confidence levels, a plain-language reason for every recommended product, and a morning and evening routine builder.</p>
+          </li>
+        </ol>
+
+        <div class="honesty-strip">
+          <span class="honesty-mark" aria-hidden="true"></span>
+          <p><strong>Honest by default.</strong> If the analysis model isn't available, SkinWise says so plainly. Quality checks still run, but no skin analysis is invented.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="features">
+      <div class="shell">
+        <div class="section-head">
+          <p class="eyebrow">Features</p>
+          <h2 class="section-title">Quietly useful, nothing more.</h2>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-index">A</span>
+            <h3>Self-reported profile</h3>
+            <p>Skin type, concerns, exclusions, and budget come from you. The profile is clearly labelled as self-reported, never as a clinical assessment.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-index">B</span>
+            <h3>Exclusions respected</h3>
+            <p>Tell SkinWise which ingredients to avoid and recommendations are filtered against your list.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-index">C</span>
+            <h3>Reasons, not just products</h3>
+            <p>Every recommended product carries a plain-language reason explaining why it was matched to your profile and concerns.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-index">D</span>
+            <h3>Routine builder</h3>
+            <p>Arrange morning and evening steps, reorder or remove them, and save the routine when it feels right for you.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-index">E</span>
+            <h3>Your history</h3>
+            <p>Return to past analyses, open the full result, or delete an entry with a confirmation step. Deletion is real.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-index">F</span>
+            <h3>Calm, private interface</h3>
+            <p>Session cookies are HttpOnly and never kept in browser storage. Every request is protected with a CSRF token.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="privacy">
+      <div class="shell">
+        <div class="privacy-grid">
+          <div class="privacy-copy">
+            <p class="eyebrow">Privacy &amp; safety</p>
+            <h2 class="section-title">A face photo is personal. We treat it that way.</h2>
+            <p class="section-lede">SkinWise is built as a privacy-first cosmetic information tool. Here is what that means in practice.</p>
+            <ul class="check-list">
+              <li>
+                <h3>Private storage</h3>
+                <p>Uploads are stored privately under randomised keys. SkinWise never exposes a permanent public image URL.</p>
+              </li>
+              <li>
+                <h3>Ownership checks</h3>
+                <p>Every analysis, image, report, and routine belongs to one account. Other accounts cannot open them.</p>
+              </li>
+              <li>
+                <h3>Real deletion</h3>
+                <p>Delete a single analysis, remove all images at once, or delete your whole account from Settings.</p>
+              </li>
+              <li>
+                <h3>No training without permission</h3>
+                <p>Your uploads are never used to train models unless you give separate, explicit, informed consent.</p>
+              </li>
+            </ul>
+          </div>
+
+          <aside class="limits-card" aria-labelledby="limits-title">
+            <p class="eyebrow">Know the limits</p>
+            <h2 class="limits-title" id="limits-title">What SkinWise is not</h2>
+            <ul class="limits-list">
+              <li>Not a medical device.</li>
+              <li>Not a diagnosis of a skin disease.</li>
+              <li>Not a clinically validated treatment plan.</li>
+              <li>Not a replacement for a dermatologist or doctor.</li>
+            </ul>
+            <p class="limits-foot">If you have a persistent, painful, changing, or worrying skin concern, please speak to a qualified healthcare professional.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="start">
+      <div class="shell">
+        <div class="cta-band">
+          <div>
+            <p class="eyebrow eyebrow-light">Begin gently</p>
+            <h2 class="cta-title">Start with a photo and a few honest answers.</h2>
+            <p class="cta-copy">You stay in control of your profile, your history, and your data. SkinWise offers cosmetic information only.</p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-light btn-large" href="register.html">Create your account</a>
+            <a class="btn btn-ghost-light btn-large" href="login.html">Sign in</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section disclaimer-band" aria-label="Important notice">
+      <div class="shell">
+        <p class="disclaimer-text"><strong>Important:</strong> SkinWise provides cosmetic information only. It does not diagnose skin conditions, does not provide medical treatment, and is not a substitute for professional medical advice. Results are estimates from a photo and self-reported information, not a clinical assessment.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="app-footer"></div>
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <noscript>
+    <p class="noscript">SkinWise needs JavaScript to run. Please enable JavaScript in your browser.</p>
+  </noscript>
+  <script type="module" src="js/pages/landing.js"></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings — SkinWise</title>
+  <meta name="description" content="Edit your SkinWise profile, delete stored images, sign out, or delete your account.">
+  <meta name="theme-color" content="#f8f3ea">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="settings">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main" class="page-main">
+    <section class="section section-tight">
+      <div class="shell">
+        <header class="page-head">
+          <div>
+            <p class="eyebrow">Settings</p>
+            <h1 class="page-title">Your account, your choices.</h1>
+            <p class="page-lede">Update your details, review your self-reported skin profile, manage stored photos, or delete your account.</p>
+          </div>
+        </header>
+
+        <div class="settings-grid">
+          <section class="card settings-card" aria-labelledby="account-title">
+            <header class="card-head">
+              <div>
+                <p class="eyebrow">Account</p>
+                <h2 class="card-title" id="account-title">Sign-in details</h2>
+              </div>
+            </header>
+            <dl class="kv-list" id="account-summary" aria-live="polite">
+              <div class="kv">
+                <dt>Email address</dt>
+                <dd id="account-email">Loading…</dd>
+              </div>
+              <div class="kv">
+                <dt>Member since</dt>
+                <dd id="account-created">Loading…</dd>
+              </div>
+            </dl>
+            <p class="card-footnote">Your email address is the one you sign in with. Changing it isn't available yet — to update your skin profile or preferences, use <strong>Edit profile</strong> on the Skin profile card.</p>
+          </section>
+
+          <section class="card settings-card" aria-labelledby="skin-profile-title">
+            <header class="card-head">
+              <div>
+                <p class="eyebrow">Self-reported</p>
+                <h2 class="card-title" id="skin-profile-title">Skin profile</h2>
+              </div>
+              <a class="link-arrow" href="onboarding.html">Edit profile</a>
+            </header>
+            <div id="skin-profile-summary" class="profile-summary"></div>
+            <p class="card-footnote">These details are self-reported by you. They are not a clinical assessment and can be edited at any time.</p>
+          </section>
+
+          <section class="card settings-card" aria-labelledby="images-title">
+            <header class="card-head">
+              <div>
+                <p class="eyebrow">Privacy &amp; data</p>
+                <h2 class="card-title" id="images-title">Stored images &amp; analyses</h2>
+              </div>
+            </header>
+            <p class="settings-copy">Delete all images permanently removes every uploaded photo and its analysis result from your account. Each stored analysis and its image is deleted one at a time. Your profile and routine stay intact.</p>
+            <div id="images-alert" class="form-alert" aria-live="assertive"></div>
+            <div class="settings-actions">
+              <button class="btn btn-secondary btn-danger-outline" id="delete-images" type="button">Delete all images</button>
+            </div>
+          </section>
+
+          <section class="card settings-card" aria-labelledby="session-title">
+            <header class="card-head">
+              <div>
+                <p class="eyebrow">Session</p>
+                <h2 class="card-title" id="session-title">Sign out</h2>
+              </div>
+            </header>
+            <p class="settings-copy">Signing out clears your session cookies on this browser. Your data stays in your account until you delete it.</p>
+            <div id="session-alert" class="form-alert" aria-live="assertive"></div>
+            <div class="settings-actions">
+              <button class="btn btn-secondary" id="logout-button" type="button">Sign out of SkinWise</button>
+            </div>
+          </section>
+
+          <section class="card settings-card danger-zone" aria-labelledby="danger-title">
+            <header class="card-head">
+              <div>
+                <p class="eyebrow eyebrow-danger">Danger zone</p>
+                <h2 class="card-title" id="danger-title">Delete account</h2>
+              </div>
+            </header>
+            <p class="settings-copy">This permanently deletes your account, profile, routine, analyses, and stored images. It cannot be undone.</p>
+            <div id="delete-account-alert" class="form-alert" aria-live="assertive"></div>
+            <div class="field">
+              <label class="field-label" for="delete-confirm">Type <strong>DELETE MY ACCOUNT</strong> to confirm</label>
+              <input class="input" id="delete-confirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DELETE MY ACCOUNT" aria-describedby="delete-confirm-hint">
+              <p class="field-hint" id="delete-confirm-hint">The button stays disabled until the phrase matches exactly.</p>
+            </div>
+            <div class="settings-actions">
+              <button class="btn btn-danger" id="delete-account" type="button" disabled>Delete my account</button>
+            </div>
+          </section>
+        </div>
+
+        <p class="disclaimer-inline">SkinWise provides cosmetic information only — not a medical diagnosis. Deleting analyses or images does not delete your self-reported profile unless you delete your account or edit it.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="app-footer"></div>
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <noscript>
+    <p class="noscript">SkinWise needs JavaScript to run. Please enable JavaScript in your browser.</p>
+  </noscript>
+  <script type="module" src="js/pages/settings.js"></script>
+</body>
+</html>

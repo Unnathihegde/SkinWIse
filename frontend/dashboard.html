@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — SkinWise</title>
+  <meta name="description" content="Your SkinWise dashboard: self-reported profile, latest analysis, routine, and next steps.">
+  <meta name="theme-color" content="#f8f3ea">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="dashboard">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main" class="page-main">
+    <section class="section section-tight">
+      <div class="shell">
+        <header class="page-head">
+          <div>
+            <p class="eyebrow">Dashboard</p>
+            <h1 class="page-title">Hello, <span id="greeting-name">there</span>.</h1>
+            <p class="page-lede">A quiet overview of your self-reported profile, your latest analysis, and your routine.</p>
+          </div>
+          <div class="page-actions">
+            <a class="btn btn-primary" href="analysis.html">New analysis</a>
+            <a class="btn btn-secondary" href="onboarding.html">Edit profile</a>
+          </div>
+        </header>
+
+        <div id="profile-callout" class="callout" hidden>
+          <div>
+            <h2 class="callout-title">Finish your self-reported profile</h2>
+            <p class="callout-copy">Add your skin type, concerns, exclusions, and budget so recommendations can be tailored to what you tell us.</p>
+          </div>
+          <a class="btn btn-primary" href="onboarding.html">Complete profile</a>
+        </div>
+
+        <div class="dashboard-grid">
+          <article class="card dash-card" aria-labelledby="profile-card-title">
+            <header class="card-head">
+              <div>
+                <p class="eyebrow">Self-reported</p>
+                <h2 class="card-title" id="profile-card-title">Your skin profile</h2>
+              </div>
+              <a class="link-arrow" href="onboarding.html">Edit</a>
+            </header>
+            <div id="profile-card-body"></div>
+          </article>
+
+          <article class="card dash-card" aria-labelledby="latest-card-title">
+            <header class="card-head">
+              <div>
+                <p class="eyebrow">Most recent</p>
+                <h2 class="card-title" id="latest-card-title">Latest analysis</h2>
+              </div>
+              <a class="link-arrow" href="history.html">History</a>
+            </header>
+            <div id="latest-card-body"></div>
+          </article>
+
+          <article class="card dash-card" aria-labelledby="routine-card-title">
+            <header class="card-head">
+              <div>
+                <p class="eyebrow">Morning &amp; evening</p>
+                <h2 class="card-title" id="routine-card-title">Your routine</h2>
+              </div>
+              <a class="link-arrow" href="routine.html">Open builder</a>
+            </header>
+            <div id="routine-card-body"></div>
+          </article>
+
+          <article class="card dash-card" aria-labelledby="recs-card-title">
+            <header class="card-head">
+              <div>
+                <p class="eyebrow">Catalogue</p>
+                <h2 class="card-title" id="recs-card-title">Recommendations</h2>
+              </div>
+              <a class="link-arrow" href="recommendations.html">View all</a>
+            </header>
+            <div id="recs-card-body"></div>
+          </article>
+        </div>
+
+        <aside class="privacy-note">
+          <span class="note-mark note-mark-sage" aria-hidden="true"></span>
+          <p><strong>Private by default.</strong> Only you can open your analyses. You can delete any analysis, remove all images, or delete your account from <a href="settings.html">Settings</a>.</p>
+        </aside>
+
+        <p class="disclaimer-inline">SkinWise provides cosmetic information only — not a medical diagnosis. Results are estimates from a photo and self-reported information, not a clinical assessment.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="app-footer"></div>
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <noscript>
+    <p class="noscript">SkinWise needs JavaScript to run. Please enable JavaScript in your browser.</p>
+  </noscript>
+  <script type="module" src="js/pages/dashboard.js"></script>
+</body>
+</html>

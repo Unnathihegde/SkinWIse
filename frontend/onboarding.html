@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your skin profile — SkinWise</title>
+  <meta name="description" content="Tell SkinWise about your skin type, concerns, ingredient exclusions, budget, and preferred product categories. Everything here is self-reported.">
+  <meta name="theme-color" content="#f8f3ea">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="onboarding">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main" class="page-main">
+    <section class="section section-tight">
+      <div class="shell">
+        <header class="page-head">
+          <div>
+            <p class="eyebrow">Your skin profile</p>
+            <h1 class="page-title">Tell us what you already know about your skin.</h1>
+            <p class="page-lede">These answers help SkinWise tailor recommendations and filter out ingredients you'd rather avoid. Nothing here is a diagnosis.</p>
+          </div>
+          <a class="btn btn-text" href="dashboard.html">Skip for now</a>
+        </header>
+
+        <div class="self-report-note" role="note">
+          <span class="note-mark" aria-hidden="true">i</span>
+          <p><strong>Self-reported information.</strong> Skin type, concerns, exclusions, budget, and categories are entered by you. They are not measured, clinically assessed, or verified by SkinWise, and you can edit them at any time.</p>
+        </div>
+
+        <div id="profile-loading" class="panel-loading" hidden></div>
+        <div id="form-alert" class="form-alert" aria-live="assertive"></div>
+
+        <form id="onboarding-form" class="form profile-form" novalidate hidden>
+          <section class="form-section" aria-labelledby="skin-type-heading">
+            <div class="form-section-head">
+              <span class="form-step">01</span>
+              <div>
+                <h2 class="form-section-title" id="skin-type-heading">Skin type</h2>
+                <p class="form-section-note">How does your skin usually feel day to day? Choose the closest fit.</p>
+              </div>
+            </div>
+            <fieldset class="fieldset" id="skin-type-fieldset">
+              <legend class="sr-only">Skin type</legend>
+              <div class="chip-grid">
+                <label class="choice-chip"><input type="radio" name="skin_type" value="normal"><span>Normal</span></label>
+                <label class="choice-chip"><input type="radio" name="skin_type" value="dry"><span>Dry</span></label>
+                <label class="choice-chip"><input type="radio" name="skin_type" value="oily"><span>Oily</span></label>
+                <label class="choice-chip"><input type="radio" name="skin_type" value="combination"><span>Combination</span></label>
+                <label class="choice-chip"><input type="radio" name="skin_type" value="sensitive"><span>Sensitive</span></label>
+                <label class="choice-chip"><input type="radio" name="skin_type" value="unsure"><span>Not sure</span></label>
+              </div>
+              <p class="field-error" id="skin_type-error" role="alert"></p>
+            </fieldset>
+          </section>
+
+          <section class="form-section" aria-labelledby="concerns-heading">
+            <div class="form-section-head">
+              <span class="form-step">02</span>
+              <div>
+                <h2 class="form-section-title" id="concerns-heading">Visible concerns</h2>
+                <p class="form-section-note">What would you like to focus on? Choose as many as feel relevant, or none.</p>
+              </div>
+            </div>
+            <fieldset class="fieldset" id="concerns-fieldset">
+              <legend class="sr-only">Concerns</legend>
+              <div class="chip-grid">
+                <label class="choice-chip"><input type="checkbox" name="concerns" value="acne"><span>Breakouts</span></label>
+                <label class="choice-chip"><input type="checkbox" name="concerns" value="blackheads"><span>Blackheads</span></label>
+                <label class="choice-chip"><input type="checkbox" name="concerns" value="dryness"><span>Dryness</span></label>
+                <label class="choice-chip"><input type="checkbox" name="concerns" value="oiliness"><span>Oiliness</span></label>
+                <label class="choice-chip"><input type="checkbox" name="concerns" value="redness"><span>Redness</span></label>
+                <label class="choice-chip"><input type="checkbox" name="concerns" value="uneven_tone"><span>Uneven tone</span></label>
+                <label class="choice-chip"><input type="checkbox" name="concerns" value="texture"><span>Texture</span></label>
+                <label class="choice-chip"><input type="checkbox" name="concerns" value="fine_lines"><span>Fine lines</span></label>
+                <label class="choice-chip"><input type="checkbox" name="concerns" value="dark_circles"><span>Dark circles</span></label>
+                <label class="choice-chip"><input type="checkbox" name="concerns" value="sensitivity"><span>Sensitivity</span></label>
+              </div>
+              <p class="field-error" id="concerns-error" role="alert"></p>
+            </fieldset>
+          </section>
+
+          <section class="form-section" aria-labelledby="exclusions-heading">
+            <div class="form-section-head">
+              <span class="form-step">03</span>
+              <div>
+                <h2 class="form-section-title" id="exclusions-heading">Ingredient exclusions</h2>
+                <p class="form-section-note">Tick anything you prefer to avoid, or add your own. Recommendations will be filtered against this list.</p>
+              </div>
+            </div>
+            <fieldset class="fieldset" id="exclusions-fieldset">
+              <legend class="sr-only">Ingredient exclusions</legend>
+              <div class="chip-grid">
+                <label class="choice-chip"><input type="checkbox" name="ingredient_exclusions" value="fragrance"><span>Fragrance</span></label>
+                <label class="choice-chip"><input type="checkbox" name="ingredient_exclusions" value="alcohol"><span>Alcohol</span></label>
+                <label class="choice-chip"><input type="checkbox" name="ingredient_exclusions" value="essential_oils"><span>Essential oils</span></label>
+                <label class="choice-chip"><input type="checkbox" name="ingredient_exclusions" value="sulfates"><span>Sulfates</span></label>
+                <label class="choice-chip"><input type="checkbox" name="ingredient_exclusions" value="parabens"><span>Parabens</span></label>
+                <label class="choice-chip"><input type="checkbox" name="ingredient_exclusions" value="silicones"><span>Silicones</span></label>
+                <label class="choice-chip"><input type="checkbox" name="ingredient_exclusions" value="nuts"><span>Nuts</span></label>
+                <label class="choice-chip"><input type="checkbox" name="ingredient_exclusions" value="latex"><span>Latex</span></label>
+              </div>
+              <div class="tag-entry">
+                <label class="field-label" for="custom-exclusion">Add another ingredient</label>
+                <div class="tag-entry-row">
+                  <input class="input" id="custom-exclusion" type="text" maxlength="60" placeholder="e.g. tea tree oil" autocomplete="off">
+                  <button class="btn btn-secondary" id="add-exclusion" type="button">Add</button>
+                </div>
+                <p class="field-hint">Press Enter or choose Add. Select an added tag's × to remove it.</p>
+                <ul class="tag-list" id="exclusion-tags" aria-live="polite"></ul>
+              </div>
+              <p class="field-error" id="ingredient_exclusions-error" role="alert"></p>
+            </fieldset>
+          </section>
+
+          <section class="form-section" aria-labelledby="budget-heading">
+            <div class="form-section-head">
+              <span class="form-step">04</span>
+              <div>
+                <h2 class="form-section-title" id="budget-heading">Budget per product</h2>
+                <p class="form-section-note">Optional. Enter the most you'd like to spend on a single product, or leave it blank for no price limit.</p>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="budget-max">Maximum price per product</label>
+              <input class="input" id="budget-max" name="budget_max" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" placeholder="e.g. 60" aria-describedby="budget-hint budget-error">
+              <p class="field-hint" id="budget-hint">Leave blank if you don't want a price limit. Prices are shown in the catalogue's own currency.</p>
+              <p class="field-error" id="budget-error" role="alert"></p>
+            </div>
+          </section>
+
+          <section class="form-section" aria-labelledby="categories-heading">
+            <div class="form-section-head">
+              <span class="form-step">05</span>
+              <div>
+                <h2 class="form-section-title" id="categories-heading">Product categories</h2>
+                <p class="form-section-note">Which kinds of products would you like recommendations for? Choose any that apply, or leave all unticked to include every category.</p>
+              </div>
+            </div>
+            <fieldset class="fieldset" id="categories-fieldset">
+              <legend class="sr-only">Product categories</legend>
+              <div class="chip-grid">
+                <label class="choice-chip"><input type="checkbox" name="preferred_categories" value="cleanser"><span>Cleanser</span></label>
+                <label class="choice-chip"><input type="checkbox" name="preferred_categories" value="moisturizer"><span>Moisturizer</span></label>
+                <label class="choice-chip"><input type="checkbox" name="preferred_categories" value="sunscreen"><span>Sunscreen</span></label>
+                <label class="choice-chip"><input type="checkbox" name="preferred_categories" value="serum"><span>Serum</span></label>
+                <label class="choice-chip"><input type="checkbox" name="preferred_categories" value="exfoliant"><span>Exfoliant</span></label>
+                <label class="choice-chip"><input type="checkbox" name="preferred_categories" value="toner"><span>Toner</span></label>
+                <label class="choice-chip"><input type="checkbox" name="preferred_categories" value="eye_care"><span>Eye care</span></label>
+                <label class="choice-chip"><input type="checkbox" name="preferred_categories" value="mask"><span>Mask</span></label>
+              </div>
+              <p class="field-error" id="categories-error" role="alert"></p>
+            </fieldset>
+          </section>
+
+          <div class="form-actions sticky-actions">
+            <p class="form-actions-note">Everything on this page is self-reported and can be changed later in Settings.</p>
+            <div class="form-actions-buttons">
+              <a class="btn btn-secondary" href="dashboard.html">Cancel</a>
+              <button class="btn btn-primary btn-large" id="onboarding-submit" type="submit">Save my profile</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="app-footer"></div>
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <noscript>
+    <p class="noscript">SkinWise needs JavaScript to run. Please enable JavaScript in your browser.</p>
+  </noscript>
+  <script type="module" src="js/pages/onboarding.js"></script>
+</body>
+</html>

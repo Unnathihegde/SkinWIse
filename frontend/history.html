@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analysis history — SkinWise</title>
+  <meta name="description" content="Review your private SkinWise analysis history, open a saved result, or delete entries permanently.">
+  <meta name="theme-color" content="#f8f3ea">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="history">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main" class="page-main">
+    <section class="section section-tight">
+      <div class="shell">
+        <header class="page-head">
+          <div>
+            <p class="eyebrow">History</p>
+            <h1 class="page-title">Your past analyses.</h1>
+            <p class="page-lede">Only you can open these results. Deleting an analysis removes its stored image and findings.</p>
+          </div>
+          <div class="page-actions">
+            <a class="btn btn-primary" href="analysis.html">New analysis</a>
+          </div>
+        </header>
+
+        <div class="filter-row" id="history-filters" role="group" aria-label="Filter analyses by status" hidden>
+          <button class="filter-chip is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+          <button class="filter-chip" type="button" data-filter="completed" aria-pressed="false">Complete</button>
+          <button class="filter-chip" type="button" data-filter="model_unavailable" aria-pressed="false">Model unavailable</button>
+          <button class="filter-chip" type="button" data-filter="failed" aria-pressed="false">Failed</button>
+        </div>
+
+        <div id="history-alert" class="form-alert" aria-live="polite"></div>
+        <div id="history-list" class="history-list" aria-live="polite"></div>
+
+        <div class="load-more-row">
+          <button class="btn btn-secondary" id="history-load-more" type="button" hidden>Load more</button>
+        </div>
+
+        <p class="disclaimer-inline">All results are cosmetic information only — not a medical diagnosis — and are estimates from a photo and self-reported information.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="app-footer"></div>
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <noscript>
+    <p class="noscript">SkinWise needs JavaScript to run. Please enable JavaScript in your browser.</p>
+  </noscript>
+  <script type="module" src="js/pages/history.js"></script>
+</body>
+</html>
