@@ -10,6 +10,9 @@
 - Citation: Ward et al., JAMA Netw Open 2024, doi:10.1001/jamanetworkopen.2024.46615
 - **Decision:** training a coarse acne-related classifier and publicly demoing it is permitted, with attribution.
 - **Attribution used by SkinWise:** "Contains information from the SCIN dataset (Google LLC), used under the SCIN Data Use License; images resized and labels regrouped by SkinWise."
+- **Known data issues:** 15 duplicate images (42 occurrences); 48 cases marked gradable without a condition label; 1 missing image file (HTTP 404).
+- **Local modification:** Images decoded, EXIF-oriented, resized to max 512 px and re-encoded as JPEG q90; labels regrouped into `acne_related` / `other` (recorded in `selection.json`).
+- **Prohibited uses:** Do not re-identify or re-link any data subject; do not treat the model as a medical device, diagnostic tool, or clinically validated treatment guide; do not present SCIN case labels as lesion bounding boxes.
 - This is a documented reading of the licence, not legal advice.
 
 ## Detection datasets — Roboflow Universe (checked 2026-12-20)
