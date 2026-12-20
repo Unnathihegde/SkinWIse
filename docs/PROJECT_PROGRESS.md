@@ -1,7 +1,7 @@
 # SkinWise — Project Progress
 
 **Last updated:** 2026-12-20
-**Current phase:** MVP rebuild — backend and vanilla JS frontend implemented; frontend flows verified against the real backend with a temporary database. Completed model-result rendering was verified only with a browser test double.
+**Current phase:** MVP rebuild — backend, vanilla JS frontend, and SCIN ML pipeline/experiments implemented; frontend flows verified against the real backend with a temporary database. Completed model-result rendering was verified only with a browser test double; real checkpoint selected and loads through the shared inference loader.
 **Repository state:** Original repo unrecoverable; MVP rebuild started. Backend, migrations, ML pipeline files and `frontend/` are present in the working tree; pinned Python 3.11 environment from 2026-12-20. Real checkpoint output, datasets and deployment remain unverified.
 
 > This file is the single source of truth for project status. Update it at the end of every working session. Do not mark a milestone complete unless its exit criteria were executed and observed.
@@ -13,9 +13,9 @@
 | # | Milestone | Status | Evidence / notes |
 |---|-----------|--------|------------------|
 | 1 | Repository audit and environment | 🟡 **Environment ✅ done; repository recovery is an OPEN BLOCKER** | Audit done (session 1). Pinned Python 3.11.15 `.venv`, split requirements, smoke test PASS, `pytest` exit 5 (0 tests). Expected repo and `9870c61` still absent. See `docs/REPO_AUDIT.md` §12. |
-| 2 | Dataset verification | ⬜ Not started — **blocked by B1** | No rights manifest exists; repository recovery is pending the owner's decision. No datasets downloaded. |
-| 3 | ML data pipeline | ⬜ Not started | Depends on Milestone 2 decisions. |
-| 4 | Classification experiments | ⬜ Not started | Depends on a legally usable labelled dataset. |
+| 2 | Dataset verification | ✅ **SCIN verified 2026-12-20** | `ml/DATASET_RIGHTS.md`, `docs/dataset_rights_manifest.md`; SCIN Data Use License permits training, public demo, requires attribution. 1,500-case subset downloaded from official GCS. |
+| 3 | ML data pipeline | ✅ **Built and tested** | `ml/src/data`, `ml/src/preprocessing`; grouped deterministic split (seed 42), mixed-label/missing-ID rejection, transforms; 37 ML tests pass. |
+| 4 | Classification experiments | ✅ **Two real CPU runs completed** | Small CNN and MobileNetV2; case-level primary metrics, image-level secondary; real results in `ml/MODEL_REPORT.md`. Small CNN collapsed to majority class; MobileNetV2 case macro-F1 0.6882. |
 | 5 | Detection experiments | ⬜ Not started | Depends on a legally usable bounding-box dataset; `ultralytics` is installed in the pinned environment but no detector has been trained. |
 | 6 | Inference integration | ⬜ Not started | Depends on a trained model and the ML package layout. |
 | 7 | FastAPI backend | ⬜ Not started | Depends on inference interface and database schema. |
@@ -121,7 +121,7 @@ Status legend: ✅ complete and verified · 🟡 partially complete / complete w
 |---|---------|--------|--------|-------------------|
 | B1 | Existing repository and commit `9870c61` are absent | 🔴 **OPEN BLOCKER** | Cannot preserve, extend, or verify prior work; Milestone 2 cannot build on it | Recover the repo/archive/remote, or approve a rebuild — **awaiting owner decision** |
 | B2 | No test suite present | Open | "23 tests pass" is unverified; regression safety is absent | Restore tests with the repo, or write them during rebuild |
-| B3 | No dataset rights manifest | Open | Cannot confirm any dataset is legal for public demo use | Recover manifest or perform Milestone 2 rights research |
+| B3 | No dataset rights manifest | ✅ **Resolved 2026-12-20 for SCIN** | SCIN training + public demo permitted with attribution | Manifest written; see `ml/DATASET_RIGHTS.md` |
 | B4 | No bounding-box dataset confirmed | Open | Detection experiment cannot start | Milestone 2 research; keep detector untrained until resolved |
 | B5 | No GPU/CUDA | Open (accepted) | Training and inference will be CPU-only | Size experiments for CPU; benchmark; consider free GPU notebooks if licences permit |
 | B6 | No project virtual environment | ✅ **Resolved 2026-12-20** | Dependency drift and reproducibility risk | Pinned Python 3.11.15 `.venv` with split requirements and passing smoke test |
@@ -211,3 +211,16 @@ If the repository is unrecoverable, the sequence becomes: scaffold `ml/` package
 - **Not verified / limitations:** completed analysis from a real trained checkpoint (real model quality/status unverified here; ML training was running concurrently and left untouched); no automated frontend test suite is committed (Playwright verification scripts were temporary and exercised the served app); no PostgreSQL run and no deployment; `TODO` items inherited from backend (password reset, Redis rate-limit store); backend lacks account editing and bulk image deletion; routine UI edits at most one newest morning and one newest evening routine and exposes no routine-delete control; `image_url` not shown.
 - Cleanup: stopped the temporary backend (PID 25864/26252) and static server (PID 18612); temporary verification DB, uploads, fixture CSV and scripts removed from the temp workspace. Concurrent `ml/src/training/train` and backend test processes were left running/untouched. Only `frontend/` and this file staged; no backend, ML, dataset, secret or DB files included.
 - Commit: `feat(frontend): complete vanilla JS interface` (no push).
+
+### 2026-12-20 — SCIN rights, ML data pipeline, classification experiments
+
+- **Rights (Milestone 2):** read the current official SCIN README, schema and SCIN Data Use License (`https://github.com/google-research-datasets/scin/blob/main/LICENSE`). Training and public demo are permitted with attribution (§2(a)(1), §3(a)(1)); only re-identification is prohibited (§3(b)). Wrote `ml/DATASET_RIGHTS.md` and `docs/dataset_rights_manifest.md`.
+- **Download:** `ml/scripts/download_scin.py` uses the official public GCS bucket over HTTPS. Downloaded metadata (5,033 cases), inspected real columns (released column is `dermatologist_skin_condition_on_label_name`), derived coarse label `acne_related` vs `other` from SCIN's dermatologist condition list (empty label lists excluded). Selected 1,500 cases stratified (185 acne-related, 1,315 other) → 3,237 images at max 512 px JPEG q90 (108.8 MB), 891.6 s, 1 HTTP 404 (SCIN's known missing image).
+- **Pipeline:** `ml/src/data/{dataset,split}.py`, `ml/src/preprocessing/transforms.py`, `ml/src/training/{models,train}.py`, `ml/src/evaluation/metrics.py`; reused the shared `ml/src/inference/` interface (both checkpoint types load through `ModelLoader`). Group split by case_id, seed 42, 70/15/15 → 1,050/225/225 cases, 2,251/504/482 images; mixed-label and missing-ID groups rejected.
+- **Experiments (CPU, class-weighted CE, select on val case macro-F1, test once):**
+  - Small CNN from scratch: 5/10 epochs (600 s budget stopped it), 616.6 s; test case-level accuracy 0.8756, macro-F1 0.4668 — collapsed to predicting `other` for every case; image-level macro-F1 0.4644.
+  - MobileNetV2 (2 frozen epochs + last 3 blocks fine-tuned at 1e-4): 8/8 epochs, 1,432.2 s; test case-level accuracy 0.8089, macro-F1 **0.6882** (acne recall 0.75, precision 0.3684, confusion `[[161,36],[7,21]]`); image-level macro-F1 0.6695.
+- **Artifacts:** per-run `ml/artifacts/{cnn_scratch,mobilenet_v2}/{model.pt,labels.json,config.json,metrics.json,split.csv}`; MobileNetV2 selected by validation macro-F1 and copied to `ml/artifacts/{model.pt,labels.json,config.json,metrics.json,split.csv}`. All git-ignored. Verified the selected checkpoint loads through `SkinConcernClassifier(ModelLoader("ml/artifacts"))` and returns a real prediction (0.964 other on a test image).
+- **Tests:** `python -m pytest ml/tests -q` → **37 passed** (splits, transforms, model shapes, metrics, shared inference, download label rule).
+- **Report:** `ml/MODEL_REPORT.md` — real metrics only, with comparison table and limitations (case-level split is not participant-independent; coarse non-clinical label; 28 positive test cases; single seed/subset; not a medical model).
+- **Commit:** `feat(ml): scin classification pipeline and experiments` (no push).

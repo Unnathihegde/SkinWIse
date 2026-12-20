@@ -29,6 +29,9 @@ def settings(tmp_path: Path) -> Settings:
         cookie_secure=False,
         upload_dir=str(tmp_path / "uploads"),
         max_upload_mb=8,
+        # Isolate tests from any real checkpoint in ml/artifacts so the
+        # model_unavailable path is deterministic.
+        ml_artifacts_dir=tmp_path / "artifacts",
     )
 
 
