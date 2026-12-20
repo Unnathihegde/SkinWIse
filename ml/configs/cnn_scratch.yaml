@@ -1,0 +1,23 @@
+experiment: cnn_scratch
+model: cnn_scratch
+seed: 42
+
+data:
+  root: ml/datasets/scin
+  manifest: ml/datasets/scin/manifest.csv
+  image_size: 224
+  split_fractions: [0.7, 0.15, 0.15]
+
+training:
+  epochs: 10
+  batch_size: 32
+  lr: 0.001
+  weight_decay: 0.0001
+  freeze_epochs: 0
+  fine_tune_lr: 0.0001
+  unfreeze_blocks: 0
+  time_budget_seconds: 600
+  num_workers: 0
+  pretrained: false
+
+artifacts_dir: ml/artifacts/cnn_scratch

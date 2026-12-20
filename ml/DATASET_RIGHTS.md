@@ -1,0 +1,13 @@
+# SCIN dataset rights — evidence (checked 2026-12-20)
+- Source: Google SCIN, https://github.com/google-research-datasets/scin (public GCS bucket `dx-scin-public-data`).
+- Licence: "SCIN Data Use License", https://github.com/google-research-datasets/scin/blob/main/LICENSE — a CC-BY-4.0-style public licence, not a research-only agreement.
+- (a) Training permitted: Section 2(a)(1)(b) grants the right to "produce, reproduce, and Share Adapted Material"; Section 2(a)(4) allows technical modifications. No clause limits training, commercial use, or field of use.
+- (b) Public demo permitted: Section 2(a)(1) grants the right to "reproduce and Share the Licensed Material" and Adapted Material, with no non-commercial or field-of-use limit; model weights and outputs are treated here as Adapted Material.
+- (c) Attribution required when sharing material or adapted material (Section 3(a)(1)): retain creator identification, copyright notice, licence notice, warranty disclaimer and URI; "indicate if You modified" it; link the licence.
+- Restriction: Section 3(b) forbids re-identification/re-linking of data subjects; no other use restriction was found.
+- Access: official public HTTPS, e.g. https://storage.googleapis.com/dx-scin-public-data/dataset/scin_cases.csv — no authentication or scraping.
+- Schema: https://github.com/google-research-datasets/scin/blob/main/dataset_schema.md
+- Citation: Ward et al., JAMA Netw Open 2024, doi:10.1001/jamanetworkopen.2024.46615
+- **Decision:** training a coarse acne-related classifier and publicly demoing it is permitted, with attribution.
+- **Attribution used by SkinWise:** "Contains information from the SCIN dataset (Google LLC), used under the SCIN Data Use License; images resized and labels regrouped by SkinWise."
+- This is a documented reading of the licence, not legal advice.

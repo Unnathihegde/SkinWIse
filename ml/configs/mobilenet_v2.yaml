@@ -1,0 +1,25 @@
+experiment: mobilenet_v2
+model: mobilenet_v2
+seed: 42
+
+data:
+  root: ml/datasets/scin
+  manifest: ml/datasets/scin/manifest.csv
+  image_size: 224
+  split_fractions: [0.7, 0.15, 0.15]
+
+training:
+  epochs: 8
+  batch_size: 32
+  lr: 0.001
+  weight_decay: 0.0001
+  # Freeze the backbone for the first 2 epochs, then fine-tune the last 3
+  # feature blocks together with the classifier at a 10x lower learning rate.
+  freeze_epochs: 2
+  fine_tune_lr: 0.0001
+  unfreeze_blocks: 3
+  time_budget_seconds: 1500
+  num_workers: 0
+  pretrained: true
+
+artifacts_dir: ml/artifacts/mobilenet_v2

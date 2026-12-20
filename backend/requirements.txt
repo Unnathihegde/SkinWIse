@@ -1,0 +1,2 @@
+# Backend dependencies are pinned in the repository root requirements-backend.txt.
+-r ../requirements-backend.txt

@@ -86,13 +86,17 @@ data/interim/
 *.rar
 !requirements*.txt
 
-# Model artefacts and checkpoints
+# Model artefacts and checkpoints (anchored so backend/app/models/ is tracked)
 ml/artifacts/
-artifacts/
-models/
-checkpoints/
-runs/
-weights/
+ml/models/
+ml/checkpoints/
+ml/runs/
+ml/weights/
+/artifacts/
+/models/
+/checkpoints/
+/runs/
+/weights/
 *.pt
 *.pth
 *.ckpt

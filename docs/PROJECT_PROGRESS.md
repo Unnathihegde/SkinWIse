@@ -1,8 +1,8 @@
 # SkinWise — Project Progress
 
 **Last updated:** 2026-12-20
-**Current phase:** Milestone 1 — environment completed; repository recovery open
-**Repository state:** No project code in workspace; pinned Python 3.11 environment created on 2026-12-20
+**Current phase:** MVP rebuild — backend core implemented and tested; ML training/frontend remain out of scope for this session
+**Repository state:** Original repo unrecoverable; MVP rebuild started. Backend core, migrations and tests are present in the working tree; pinned Python 3.11 environment from 2026-12-20.
 
 > This file is the single source of truth for project status. Update it at the end of every working session. Do not mark a milestone complete unless its exit criteria were executed and observed.
 
@@ -105,6 +105,14 @@ Status legend: ✅ complete and verified · 🟡 partially complete / complete w
 13. **Use root test discovery in `pytest.ini` temporarily.** `testpaths = .` lets an empty suite produce the expected exit code 5 instead of a missing-path error; narrow it to `ml/tests`/`backend/tests` once those directories exist.
 14. **Do not create application or ML code in this session.** Allowed changes were limited to environment files, the smoke test, `pytest.ini`, and documentation. No datasets downloaded, no training run, no `ml/`, `backend/`, or `frontend/` scaffolding.
 
+### Session 3 decision (MVP rebuild — 2026-12-20)
+
+15. **Rebuild decision (verbatim):** `Repo unrecoverable; rebuilding as MVP. Decision: SQLite for dev/tests, PostgreSQL via DATABASE_URL in Docker/production.`
+16. **Backend-core scope only for this session.** Rebuilt auth, profiles, database models, Alembic migrations, and tests under `backend/`. No frontend, ML training, or model work was authored by this session.
+17. **Refresh tokens are stored only as SHA-256 hashes.** Raw refresh tokens are random opaque values delivered in HttpOnly cookies; rotation and reuse detection operate on hashes so a database leak does not expose usable session tokens.
+18. **`TODO` — password reset is NOT implemented.** There is no forgot/reset-password flow in this MVP backend session; add it before production.
+19. **`TODO` — production rate limiting needs shared storage (Redis).** Login/register and upload limiters are in-memory per process, suitable only for local/dev or single-worker deployments; use Redis (or equivalent) behind multiple workers in production.
+
 ---
 
 ## Blockers
@@ -174,3 +182,17 @@ If the repository is unrecoverable, the sequence becomes: scaffold `ml/` package
 - Appended environment section to `docs/REPO_AUDIT.md`; updated this file.
 - Not created: `ml/`, `backend/`, `frontend/`, datasets, models. Not trained anything.
 - **Outcome:** environment half of Milestone 1 done; **B1 repository recovery remains OPEN** pending owner decision. No push.
+
+### 2026-12-20 — MVP backend core (auth, profiles, database, migrations, tests)
+
+- Recorded decision: `Repo unrecoverable; rebuilding as MVP. Decision: SQLite for dev/tests, PostgreSQL via DATABASE_URL in Docker/production.`
+- Implemented `backend/app/` core: `main.py` app factory, middleware/security headers/CORS/CSRF double-submit, `core/{config,database,security,deps,errors}.py`, typed SQLAlchemy 2 models `users`, `skin_profiles`, `refresh_tokens` (UUID PKs, timestamps, unique email, CASCADE), Pydantic schemas, auth/profile/account services, and `/auth`, `/profile`, `/users/me` routes.
+- Auth: Argon2id password hashing (minimum 10 characters), HS256 access JWT in HttpOnly SameSite=Lax cookie, opaque refresh token in separate HttpOnly cookie stored only as SHA-256 hash, rotation on every refresh, reuse revokes all refresh tokens for that user, logout revokes and clears cookies. No `localStorage`. CSRF double-submit cookie + `X-CSRF-Token` header required on state-changing API requests.
+- Config: `pydantic-settings` from environment; `.env.example` committed without secrets; production startup rejects default/weak `SECRET_KEY` (and requires `COOKIE_SECURE=true`). PostgreSQL URLs normalized to `postgresql+psycopg://`.
+- Added Alembic root `alembic.ini`, `backend/migrations/env.py`, and initial migration `ca7753784c4b` (plus subsequent workspace migration `7f3c9a1b2d4e`). Verified fresh SQLite `alembic upgrade head` exits 0 and `alembic check` reports no new operations.
+- Added backend tests: registration, duplicate email, weak password, login success/failure, `/me` auth, CSRF missing → 403, refresh rotation/reuse revocation, logout, profile CRUD/isolation, account deletion cascade, rate-limit trip, config safety. Final observed run: **64 passed** via `.venv\Scripts\python.exe -m pytest backend\tests -q`.
+- Lint: `.venv\Scripts\ruff.exe check backend` → **All checks passed!**
+- **Shared workspace note:** concurrent agents added frontend/ML/backend-extension files to the same working tree. The backend suite currently includes their analysis/products/recommendations/routines/inference tests (all passing at the observed run); those modules are outside this session's authored backend-core scope, still lack trained model/dataset evidence, and must not be interpreted as completing ML milestones.
+- **Still missing / limitations:** no frontend in this session; no trained model/checkpoint or dataset; no PostgreSQL service locally (`psql` absent) — SQLite used for dev/tests, PostgreSQL path ready via `DATABASE_URL` for Docker/production; password reset is `TODO`; production rate-limit backing store (Redis) is `TODO`; profile deletion is covered by account deletion/uploads cleanup hook, and file cleanup only applies to files actually managed by storage.
+- Commit: `feat(backend): auth, profiles, database, migrations, tests` (no push).
+- 2026-12-20: Backend analysis, inference, products, recommendations, and routines complete; pytest 101 passed, ruff clean.

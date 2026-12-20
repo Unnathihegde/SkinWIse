@@ -1,0 +1,1 @@
+"""SkinWise FastAPI application."""
