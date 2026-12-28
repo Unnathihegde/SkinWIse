@@ -1,6 +1,6 @@
 # SkinWise
 
-SkinWise is a consumer skincare web application built as a student portfolio project. Users register, record a self-reported skin profile, upload a facial photo for quality checks and possible region detection, and browse verified product recommendations and routines. **Cosmetic information only, not a medical diagnosis** — it never diagnoses, treats, or replaces a dermatologist.
+SkinWise is a  skincare web application built as a student portfolio project. Users register, record a self-reported skin profile, upload a facial photo for quality checks and possible region detection, and browse verified product recommendations and routines. **Cosmetic information only, not a medical diagnosis** — it never diagnoses, treats, or replaces a dermatologist.
 
 ## What it does
 
@@ -75,7 +75,7 @@ Full licence evidence and rejected sources are documented in [ml/DATASET_RIGHTS.
 
 - Products in [data/products.csv](data/products.csv) are added only after reading official brand pages; rows missing a full ingredient list or official product URL are skipped.
 - Current catalogue: **38 verified products across 10 brands** (Minimalist: 5, Hyphen: 4, Cetaphil: 4, The Derma Co: 4, Dot & Key: 4, Plum: 4, Deconstruct: 4, Dr. Sheth's: 3, Foxtale: 3, Re'equil: 3).
-\- Prices listed on official brand websites are recorded along with a `price_checked_at` timestamp, which is displayed in the UI as **"Price checked on [date]."** If a brand's website does not provide pricing information (e.g., Cetaphil India), the `price` field remains empty, and the UI displays **"Price not shown on the official site."**
+\- Prices listed on official brand websites are recorded along with a `price_checked_at` timestamp, which is displayed in the UI as **"Price checked on [date]."** If a brand's website does not provide pricing information (e.g., Cetaphil India), the `price` field remains empty, and the UI displays **"Price not shown on the official site."**oooooooooooooooooooooooo
 - Import into the database with: `python scripts/import_products.py --csv data/products.csv`.
 
 ## Setup on Windows (PowerShell)
