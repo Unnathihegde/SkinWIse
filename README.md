@@ -1,6 +1,6 @@
 # SkinWise
 
-SkinWise is a consumer skincare web application built as a student portfolio project. Users register, record a self-reported skin profile, upload a facial photo for quality checks and possible region detection, and browse verified product recommendations and routines. **Cosmetic information only, not a medical diagnosis** — it never diagnoses, treats, or replaces a dermatologist.
+Skinwise is a consumer skincare web application built as a student portfolio project. Users register, record a self-reported skin profile, upload a facial photo for quality checks and possible region detection, and browse verified product recommendations and routines. **Cosmetic information only, not a medical diagnosis** — it never diagnoses, treats, or replaces a dermatologist.
 
 ## What it does
 
